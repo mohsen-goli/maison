@@ -1,0 +1,6 @@
+{
+  "name": "MAISON — Luxury Menswear & Spatial Showroom",
+  "description": "Contemporary luxury menswear atelier featuring an interactive spatial VirtualFit showroom, refined everyday essentials, and tailored silhouettes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
