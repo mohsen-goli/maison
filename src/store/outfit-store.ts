@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { getProductById, getProductVariant, PRODUCTS } from '../data/products';
 import type {
   AccessorySlot,
@@ -7,32 +6,6 @@ import type {
   Product,
   ShowroomCategory,
 } from '../types/product';
-
-const memoryFallback = new Map<string, string>();
-
-const safeStorage: StateStorage = {
-  getItem: (name) => {
-    try {
-      return window.localStorage.getItem(name);
-    } catch {
-      return memoryFallback.get(name) ?? null;
-    }
-  },
-  setItem: (name, value) => {
-    try {
-      window.localStorage.setItem(name, value);
-    } catch {
-      memoryFallback.set(name, value);
-    }
-  },
-  removeItem: (name) => {
-    try {
-      window.localStorage.removeItem(name);
-    } catch {
-      memoryFallback.delete(name);
-    }
-  },
-};
 
 export interface OutfitSlotSelection {
   productId: string;
@@ -106,9 +79,7 @@ export function resolveShowroomCategoryForProduct(
   return 'Tops';
 }
 
-export const useOutfitStore = create<OutfitState>()(
-  persist(
-    (set, get) => ({
+export const useOutfitStore = create<OutfitState>()((set, get) => ({
       activeCategory: 'Tops',
       lastChangedCategory: 'Tops',
       top: createInitialSlot('maison-01', 'M', 0), // Essential T-Shirt · Alabaster
@@ -389,21 +360,4 @@ export const useOutfitStore = create<OutfitState>()(
         set({ activeCategory: category });
         get().selectProduct(category, product);
       },
-    }),
-    {
-      name: 'maison-outfit-storage-v4',
-      storage: createJSONStorage(() => safeStorage),
-      partialize: (state) => ({
-        top: state.top,
-        bottom: state.bottom,
-        outerwear: state.outerwear,
-        lastOuterwear: state.lastOuterwear,
-        footwear: state.footwear,
-        accessories: state.accessories,
-        accessoryFocusProductId: state.accessoryFocusProductId,
-        selectedColorByProduct: state.selectedColorByProduct,
-        selectedSizeByProduct: state.selectedSizeByProduct,
-      }),
-    }
-  )
-);
+    }));
