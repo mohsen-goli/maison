@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { getResponsiveSrcSet } from '../../data/assets';
 import type { LookAnchors } from '../../data/outfitLooks';
 import type { OutfitSlotSelection } from '../../store/outfit-store';
 import type { AccessorySlot } from '../../types/product';
@@ -24,15 +25,15 @@ export const ModelStage: React.FC<ModelStageProps> = ({
   reducedMotion,
   parallaxRef,
 }) => {
-  // On initial mount (when motion is allowed), start empty so the first-load scan reveals the full-body outfit top-to-bottom.
-  const [committedImage, setCommittedImage] = useState<string | null>(() =>
-    reducedMotion ? outfitImage : null
-  );
+  // Always render the initial hero model immediately so LCP is never blocked by a clipPath reveal.
+  const [committedImage, setCommittedImage] = useState<string>(outfitImage);
   const [committedAlt, setCommittedAlt] = useState<string>(outfitAlt);
+  const [imageError, setImageError] = useState<boolean>(false);
   const [activeScan, setActiveScan] = useState<{
     image: string;
     alt: string;
     key: string;
+    overlayOnly: boolean;
   } | null>(() =>
     reducedMotion
       ? null
@@ -40,6 +41,7 @@ export const ModelStage: React.FC<ModelStageProps> = ({
           image: outfitImage,
           alt: outfitAlt,
           key: `initial-${scanTriggerId}`,
+          overlayOnly: true,
         }
   );
 
@@ -48,6 +50,10 @@ export const ModelStage: React.FC<ModelStageProps> = ({
   const activeScanKeyRef = useRef<string | null>(
     reducedMotion ? null : `initial-${scanTriggerId}`
   );
+
+  useEffect(() => {
+    setImageError(false);
+  }, [committedImage]);
 
   useEffect(() => {
     if (isFirstMount.current) {
@@ -77,6 +83,7 @@ export const ModelStage: React.FC<ModelStageProps> = ({
       image: outfitImage,
       alt: outfitAlt,
       key: nextKey,
+      overlayOnly: false,
     });
   }, [outfitImage, outfitAlt, scanTriggerId, reducedMotion]);
 
@@ -92,6 +99,8 @@ export const ModelStage: React.FC<ModelStageProps> = ({
     },
     []
   );
+
+  const committedSrcSet = getResponsiveSrcSet(committedImage);
 
   return (
     <div
@@ -123,26 +132,40 @@ export const ModelStage: React.FC<ModelStageProps> = ({
             'radial-gradient(ellipse 49% 52% at 50% 50%, #000 72%, rgba(0,0,0,0.88) 84%, rgba(0,0,0,0.28) 95%, transparent 100%)',
         }}
       >
-        {/* Base committed full-body garment photograph */}
-        {committedImage ? (
+        {/* Ambient placeholder surface behind model to prevent layout shift */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 42% 48% at 50% 50%, rgba(234,229,220,0.24), rgba(33,27,24,0.14) 75%)',
+          }}
+        />
+
+        {/* Base committed full-body garment photograph (immediately visible on load) */}
+        {!imageError ? (
           <img
             src={committedImage}
+            srcSet={committedSrcSet}
+            sizes="(max-width: 767px) 52vw, 430px"
+            width={896}
+            height={1200}
             alt={committedAlt}
             referrerPolicy="no-referrer"
-            className="w-full h-full object-contain object-center"
+            fetchPriority="high"
+            decoding="sync"
+            onError={() => setImageError(true)}
+            className="relative w-full h-full object-contain object-center"
           />
         ) : (
-          <div
-            aria-hidden="true"
-            className="w-full h-full"
-            style={{
-              background:
-                'radial-gradient(ellipse 42% 48% at 50% 50%, rgba(234,229,220,0.35), rgba(33,27,24,0.18) 75%)',
-            }}
-          />
+          <div className="relative w-full h-full flex items-center justify-center text-center px-6">
+            <span className="font-serif text-sm tracking-[0.2em] uppercase text-[#FAF9F6]/70">
+              MAISON Studio Look
+            </span>
+          </div>
         )}
 
-        {/* Active scanning reveal transition for garments & S/M/L/XL size references */}
+        {/* Non-blocking intro light sweep on initial load; full reveal transition when switching outfits */}
         {activeScan && (
           <ScanEffect
             key={activeScan.key}
@@ -150,12 +173,13 @@ export const ModelStage: React.FC<ModelStageProps> = ({
             incomingAlt={activeScan.alt}
             scanKey={activeScan.key}
             reducedMotion={reducedMotion}
+            overlayOnly={activeScan.overlayOnly}
             onScanComplete={handleScanComplete}
           />
         )}
 
-        {/* 5-Slot Accessories Layer (watch, sunglasses, belt, bag, cap) */}
-        {!activeScan && (
+        {/* 5-Slot Accessories Layer (visible immediately during intro sweep; held until outfit swap completes) */}
+        {(!activeScan || activeScan.overlayOnly) && (
           <AccessoriesOverlay anchors={anchors} accessories={accessories} />
         )}
       </div>

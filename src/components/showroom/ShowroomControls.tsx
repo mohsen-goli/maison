@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Compass, Heart, ShoppingBag, User } from 'lucide-react';
@@ -69,6 +69,12 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
       accessories[activeAccessorySlot]?.productId === activeProduct.id
   );
 
+  useEffect(() => {
+    if (!justAdded) return;
+    const id = window.setTimeout(() => setJustAdded(false), 1400);
+    return () => window.clearTimeout(id);
+  }, [justAdded]);
+
   const handleAddToBag = () => {
     addItem(
       activeProduct,
@@ -78,7 +84,6 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
       1
     );
     setJustAdded(true);
-    window.setTimeout(() => setJustAdded(false), 1400);
   };
 
   const rollTransition = reducedMotion
@@ -133,7 +138,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
       {/* Left Floating Tool Rail */}
       <aside
         aria-label="Showroom Quick Tools"
-        className="absolute left-3 top-[68px] md:top-1/2 md:-translate-y-1/2 md:left-6 z-30 flex flex-row md:flex-col items-center gap-2 md:gap-2.5"
+        className="absolute left-3 top-[74px] sm:top-[76px] md:top-1/2 md:-translate-y-1/2 md:left-6 z-30 flex flex-row md:flex-col items-center gap-2 md:gap-2.5"
       >
         <button
           type="button"
@@ -211,13 +216,13 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
         className="absolute bottom-2.5 md:bottom-5 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2"
-        style={{ width: 'min(760px, calc(100vw - 20px))' }}
+        style={{ width: 'min(920px, calc(100vw - 12px))' }}
       >
         {/* 5 Categories: Tops / Bottoms / Outerwear / Footwear / Accessories */}
         <div
           role="tablist"
           aria-label="Outfit garment category"
-          className="maison-glass rounded-full p-1 inline-flex items-center gap-1 max-w-full overflow-x-auto no-scrollbar"
+          className="maison-glass rounded-full p-0.5 sm:p-1 inline-flex items-center justify-center gap-0.5 sm:gap-1 max-w-full"
         >
           {SHOWROOM_CATEGORIES.map((category) => {
             const slot = outfitSlotsSummary[category];
@@ -229,7 +234,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onCategoryChange(category)}
-                className={`px-2.5 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-medium tracking-wide inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-[5px] sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-xs font-medium tracking-normal sm:tracking-wide inline-flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-white text-[#171310] shadow-sm font-semibold'
                     : 'text-white/90 hover:text-white hover:bg-white/12'
@@ -237,12 +242,12 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
               >
                 <span
                   aria-hidden="true"
-                  className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                  className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full border border-black/20 shrink-0"
                   style={{ backgroundColor: slot.hex }}
                 />
                 <span>{category}</span>
                 <span
-                  className={`hidden lg:inline text-[10px] truncate max-w-[74px] ${
+                  className={`hidden xl:inline text-[10px] truncate max-w-[74px] ${
                     active ? 'text-[#211B18]/65' : 'text-white/70'
                   }`}
                 >
@@ -254,7 +259,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
         </div>
 
         {/* Main Floating Product Shopping Panel */}
-        <div className="w-full maison-glass rounded-[22px] md:rounded-[26px] p-2.5 sm:p-3 md:p-4 text-white">
+        <div className="w-full max-w-[760px] mx-auto maison-glass rounded-[22px] md:rounded-[26px] p-2.5 sm:p-3 md:p-4 text-white">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3.5">
             {/* Left cluster: thumbnail + rolling name, price & active color + mobile Add button */}
             <div className="flex items-center justify-between gap-2.5 sm:gap-3 min-w-0">
@@ -292,18 +297,18 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
                 </Link>
 
                 <div className="min-w-0 space-y-0.5">
-                  <div className="overflow-hidden h-5 sm:h-6">
+                  <div className="overflow-x-hidden min-h-[1.35rem] sm:min-h-[1.6rem]">
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={activeProduct.name}
-                        initial={reducedMotion ? false : { y: 18, opacity: 0 }}
+                        initial={reducedMotion ? false : { y: 14, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
-                        exit={reducedMotion ? undefined : { y: -18, opacity: 0 }}
+                        exit={reducedMotion ? undefined : { y: -14, opacity: 0 }}
                         transition={rollTransition}
                       >
                         <Link
                           to={`/product/${activeProduct.slug}`}
-                          className="text-sm md:text-base font-semibold tracking-tight text-white hover:underline block truncate"
+                          className="text-sm md:text-base font-semibold leading-snug tracking-tight text-white hover:underline block truncate"
                           style={{ textShadow: '0 1px 6px rgba(23,19,16,0.45)' }}
                         >
                           {activeProduct.name}
@@ -313,15 +318,15 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 sm:gap-3">
-                    <div className="overflow-hidden h-5">
+                    <div className="overflow-x-hidden min-h-[1.25rem]">
                       <AnimatePresence mode="wait">
                         <motion.span
                           key={`${activeProduct.id}-price`}
-                          initial={reducedMotion ? false : { y: 14, opacity: 0 }}
+                          initial={reducedMotion ? false : { y: 12, opacity: 0 }}
                           animate={{ y: 0, opacity: 1 }}
-                          exit={reducedMotion ? undefined : { y: -14, opacity: 0 }}
+                          exit={reducedMotion ? undefined : { y: -12, opacity: 0 }}
                           transition={rollTransition}
-                          className="text-xs md:text-sm font-medium tabular-nums text-white/95 block"
+                          className="text-xs md:text-sm font-medium leading-snug tabular-nums text-white/95 block"
                         >
                           {formatPrice(activeProduct.price)}
                         </motion.span>
@@ -332,15 +337,15 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
                       ·
                     </span>
 
-                    <div className="overflow-hidden h-5">
+                    <div className="overflow-x-hidden min-h-[1.25rem]">
                       <AnimatePresence mode="wait">
                         <motion.span
                           key={`${activeProduct.id}-${selectedVariant.id}`}
-                          initial={reducedMotion ? false : { y: 14, opacity: 0 }}
+                          initial={reducedMotion ? false : { y: 12, opacity: 0 }}
                           animate={{ y: 0, opacity: 1 }}
-                          exit={reducedMotion ? undefined : { y: -14, opacity: 0 }}
+                          exit={reducedMotion ? undefined : { y: -12, opacity: 0 }}
                           transition={rollTransition}
-                          className="text-xs text-white/90 block truncate max-w-[125px] sm:max-w-[140px]"
+                          className="text-xs leading-snug text-white/90 block truncate max-w-[125px] sm:max-w-[140px]"
                         >
                           {selectedVariant.name}
                         </motion.span>

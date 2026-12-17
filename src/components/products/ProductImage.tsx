@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getResponsiveSrcSet } from '../../data/assets';
 import type { GarmentSilhouette } from '../../types/product';
 import { GarmentArtwork } from './GarmentArtwork';
 
@@ -12,12 +13,14 @@ interface ProductImageProps {
   origin?: string;
   className?: string;
   loading?: 'eager' | 'lazy';
+  sizes?: string;
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
 /**
- * Renders real product photography immediately on load with optional focal zoom
- * (used for trousers, footwear, and accessories within full-body studio looks).
- * Keeps procedural SVG GarmentArtwork strictly as an error fallback.
+ * Renders real product photography immediately on load with responsive WebP srcSet
+ * and optional focal zoom (used for trousers, footwear, and accessories).
+ * Keeps procedural SVG GarmentArtwork strictly as an empty-image or error fallback.
  */
 export const ProductImage: React.FC<ProductImageProps> = ({
   src,
@@ -28,7 +31,9 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   scale = 1,
   origin = '50% 50%',
   className = 'w-full h-full object-cover',
-  loading = 'eager',
+  loading = 'lazy',
+  sizes = '(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 360px',
+  fetchPriority,
 }) => {
   const [hasError, setHasError] = useState(false);
 
@@ -49,12 +54,20 @@ export const ProductImage: React.FC<ProductImageProps> = ({
     );
   }
 
+  const srcSet = getResponsiveSrcSet(src);
+
   return (
     <img
       src={src}
+      srcSet={srcSet}
+      sizes={srcSet ? sizes : undefined}
       alt={alt}
+      width={896}
+      height={1200}
       referrerPolicy="no-referrer"
       loading={loading}
+      decoding="async"
+      fetchPriority={fetchPriority}
       onError={() => setHasError(true)}
       className={className}
       style={{

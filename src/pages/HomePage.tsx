@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { ASSET_MANIFEST } from '../data/assets';
+import { ASSET_MANIFEST, getResponsiveSrcSet } from '../data/assets';
 import { PRODUCTS } from '../data/products';
 import { Footer } from '../components/layout/Footer';
 import { ProductCard } from '../components/products/ProductCard';
@@ -65,9 +65,14 @@ export const HomePage: React.FC = () => {
               >
                 <img
                   src={ASSET_MANIFEST.showroom.architecturalInterior}
+                  srcSet={getResponsiveSrcSet(ASSET_MANIFEST.showroom.architecturalInterior)}
+                  sizes="(max-width: 1024px) 92vw, 60vw"
+                  width={1376}
+                  height={768}
                   alt="MAISON Milanese travertine atelier interior"
                   referrerPolicy="no-referrer"
                   loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </motion.div>

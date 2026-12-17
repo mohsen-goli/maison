@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ASSET_MANIFEST } from '../../data/assets';
+import { ASSET_MANIFEST, getResponsiveSrcSet } from '../../data/assets';
 import { resolveOutfitVisual } from '../../data/outfitLooks';
 import {
   getProductBySlug,
@@ -85,8 +85,9 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
   const bgLayerRef = useRef<HTMLDivElement | null>(null);
   const brandLayerRef = useRef<HTMLSpanElement | null>(null);
   const modelLayerRef = useRef<HTMLDivElement | null>(null);
+  const preloadedUrlsRef = useRef<Set<string>>(new Set());
 
-  // Sync ?tryOn= query parameter if navigated onto "/" with a specific item
+  // Sync ?tryOn= query parameter (and optional ?color=) if navigated onto "/" with a specific item
   useEffect(() => {
     const tryOnSlug = searchParams.get('tryOn');
     if (!tryOnSlug) return;
@@ -98,9 +99,18 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
     const idx = catProducts.findIndex((p) => p.id === targetProduct.id);
     if (idx !== -1) {
       syncFromProduct(targetProduct);
+      const tryColor = searchParams.get('color');
+      if (tryColor) {
+        const matchedVariant = targetProduct.variants.find(
+          (v) => v.name === tryColor || v.id === tryColor
+        );
+        if (matchedVariant) {
+          setSlotColor(category, matchedVariant.name, matchedVariant.hex, targetProduct.id);
+        }
+      }
       setCardIndexByCategory((prev) => ({ ...prev, [category]: idx }));
     }
-  }, [searchParams, syncFromProduct]);
+  }, [searchParams, setSlotColor, syncFromProduct]);
 
   const categoryProducts = useMemo(
     () => getShowroomProductsForCategory(activeCategory),
@@ -178,6 +188,131 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
     [topSlot, outerwearSlot, bottomSlot, lastChangedCategory]
   );
 
+  // Preload only current + immediately adjacent card looks on interaction
+  useEffect(() => {
+    const preloadUrl = (url?: string) => {
+      if (!url || preloadedUrlsRef.current.has(url)) return;
+      preloadedUrlsRef.current.add(url);
+      const img = new Image();
+      img.src = url;
+    };
+
+    preloadUrl(resolvedOutfit.look.image);
+
+    if (
+      activeCategory === 'Tops' ||
+      activeCategory === 'Bottoms' ||
+      activeCategory === 'Outerwear'
+    ) {
+      const len = categoryProducts.length;
+      if (len > 1) {
+        const prevProduct = categoryProducts[wrapIndex(activeCardIndex - 1, len)];
+        const nextProduct = categoryProducts[wrapIndex(activeCardIndex + 1, len)];
+
+        for (const neighbor of [prevProduct, nextProduct]) {
+          if (!neighbor) continue;
+          const neighborVariant = getProductVariant(
+            neighbor,
+            selectedColorByProduct[neighbor.id]
+          );
+          const candidate = resolveOutfitVisual(
+            {
+              topId: activeCategory === 'Tops' ? neighbor.id : topSlot.productId,
+              topColor:
+                activeCategory === 'Tops' ? neighborVariant.name : topSlot.colorName,
+              outerwearId:
+                activeCategory === 'Outerwear'
+                  ? neighbor.id
+                  : outerwearSlot?.productId ?? null,
+              outerwearColor:
+                activeCategory === 'Outerwear'
+                  ? neighborVariant.name
+                  : outerwearSlot?.colorName ?? null,
+              trousersId:
+                activeCategory === 'Bottoms' ? neighbor.id : bottomSlot.productId,
+              trousersColor:
+                activeCategory === 'Bottoms'
+                  ? neighborVariant.name
+                  : bottomSlot.colorName,
+            },
+            activeCategory
+          );
+          preloadUrl(candidate.look.image);
+        }
+      }
+    }
+  }, [
+    activeCardIndex,
+    activeCategory,
+    bottomSlot,
+    categoryProducts,
+    outerwearSlot,
+    resolvedOutfit.look.image,
+    selectedColorByProduct,
+    topSlot,
+  ]);
+
+  // Opportunistically preload remaining lookbook images only during idle time
+  useEffect(() => {
+    const queue = Object.values(ASSET_MANIFEST.models).filter(
+      (url) => !preloadedUrlsRef.current.has(url)
+    );
+    if (queue.length === 0) return;
+
+    let cancelled = false;
+    let idleHandle: number | null = null;
+    let timerHandle: number | null = null;
+    let cursor = 0;
+
+    const preloadNextBatch = (deadline?: { timeRemaining: () => number }) => {
+      if (cancelled) return;
+      while (
+        cursor < queue.length &&
+        (!deadline || deadline.timeRemaining() > 8)
+      ) {
+        const url = queue[cursor++];
+        if (!preloadedUrlsRef.current.has(url)) {
+          preloadedUrlsRef.current.add(url);
+          const img = new Image();
+          img.src = url;
+        }
+        if (!deadline) break;
+      }
+
+      if (cursor < queue.length) {
+        scheduleNext();
+      }
+    };
+
+    const scheduleNext = () => {
+      if (cancelled) return;
+      const win = window as Window & {
+        requestIdleCallback?: (
+          cb: (deadline: { timeRemaining: () => number }) => void,
+          opts?: { timeout: number }
+        ) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof win.requestIdleCallback === 'function') {
+        idleHandle = win.requestIdleCallback(preloadNextBatch, { timeout: 3000 });
+      } else {
+        timerHandle = window.setTimeout(() => preloadNextBatch(), 600);
+      }
+    };
+
+    // Wait briefly after initial hero paint before starting opportunistic idle prefetch
+    timerHandle = window.setTimeout(scheduleNext, 1800);
+
+    return () => {
+      cancelled = true;
+      if (timerHandle !== null) window.clearTimeout(timerHandle);
+      const win = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (idleHandle !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleHandle);
+      }
+    };
+  }, []);
+
   const handleActiveCardChange = useCallback(
     (cardIndex: number) => {
       const totalCards = categoryProducts.length * 2;
@@ -251,14 +386,6 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
     [reducedMotion]
   );
 
-  // Preload all full-body studio outfit images so top, outerwear & colorway transitions are instantaneous
-  useEffect(() => {
-    Object.values(ASSET_MANIFEST.models).forEach((src) => {
-      const img = new Image();
-      img.src = src;
-    });
-  }, []);
-
   const handleSelectShowroomProductById = useCallback(
     (productId: string) => {
       const targetProduct = PRODUCTS.find((p) => p.id === productId);
@@ -289,8 +416,13 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
       >
         <img
           src={ASSET_MANIFEST.showroom.architecturalInterior}
+          srcSet={getResponsiveSrcSet(ASSET_MANIFEST.showroom.architecturalInterior)}
+          sizes="100vw"
+          width={1376}
+          height={768}
           alt="MAISON architectural showroom interior"
           referrerPolicy="no-referrer"
+          decoding="async"
           className="w-full h-full object-cover object-center blur-[2px] brightness-[0.88] contrast-[1.03]"
         />
       </div>
@@ -305,7 +437,7 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
         }}
       />
 
-      {/* Layer 2B: Dynamically Imported Three.js Ambient Spatial Stage with WebGL Fallback */}
+      {/* Layer 2B: Dynamically Imported 3D Ambient Spatial Stage with Error Boundary Fallback */}
       <WebGLErrorBoundary fallback={null}>
         <Suspense fallback={null}>
           <ShowroomWebGLStage
@@ -350,6 +482,7 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
           activeCardIndex={activeCardIndex}
           activeColorName={selectedVariant.name}
           onActiveCardChange={handleActiveCardChange}
+          shouldPromptTryOn={() => activeCategory === 'Outerwear' && !outerwearSlot}
           onActiveCardSelect={(product) => {
             if (activeCategory === 'Outerwear' && !outerwearSlot) {
               selectProduct('Outerwear', product);

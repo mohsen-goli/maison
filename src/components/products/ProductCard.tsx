@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, ShoppingBag, Sparkles } from 'lucide-react';
+import { Check, Heart, ShoppingBag, Sparkles } from 'lucide-react';
 import { formatPrice } from '../../lib/utils';
 import { useCartStore } from '../../store/cart-store';
 import { useWishlistStore } from '../../store/wishlist-store';
@@ -13,6 +13,16 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const [selectedColor, setSelectedColor] = useState(product.variants[0]);
+  const [justAdded, setJustAdded] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
 
   const addItem = useCartStore((s) => s.addItem);
   const wishlistIds = useWishlistStore((s) => s.ids);
@@ -27,6 +37,28 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       : product.availableSizes[0];
 
   const activeImage = selectedColor.productImage;
+  const isRepresentativePreview =
+    !selectedColor.hasVerifiedModelImage && Boolean(activeImage);
+  const photographedVariant = isRepresentativePreview
+    ? product.variants.find(
+        (v) => v.hasVerifiedModelImage && v.productImage === activeImage
+      )
+    : undefined;
+
+  const handleQuickAdd = () => {
+    addItem(
+      product,
+      quickAddSize,
+      selectedColor.name,
+      selectedColor.hex,
+      1
+    );
+    setJustAdded(true);
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+    }
+    timerRef.current = window.setTimeout(() => setJustAdded(false), 1400);
+  };
 
   return (
     <article className="group flex flex-col">
@@ -40,13 +72,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <div className="w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.035]">
             <ProductImage
               src={activeImage}
-              alt={`${product.name} in ${selectedColor.name}`}
+              alt={
+                isRepresentativePreview && photographedVariant
+                  ? `${product.name} in ${selectedColor.name} (representative studio preview shown in ${photographedVariant.name})`
+                  : `${product.name} in ${selectedColor.name}`
+              }
               silhouette={product.silhouette}
               colorHex={selectedColor.hex}
-              position={product.imagePosition}
-              scale={product.imageScale}
-              origin={product.imageOrigin}
+              position={selectedColor.imagePosition ?? product.imagePosition}
+              scale={selectedColor.imageScale ?? product.imageScale}
+              origin={selectedColor.imageOrigin ?? product.imageOrigin}
               loading="lazy"
+              sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 31vw"
               className="w-full h-full object-cover"
             />
           </div>
@@ -56,44 +93,54 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           />
         </Link>
 
+        {/* Representative Preview Label when selected color uses another shade's photo */}
+        {isRepresentativePreview && (
+          <span className="pointer-events-none absolute top-3.5 left-3.5 max-w-[calc(100%-64px)] truncate px-2.5 py-1 rounded-full bg-[#FAF9F6]/92 border border-[#211B18]/12 text-[10px] font-medium tracking-wide text-[#211B18]/85 shadow-xs">
+            {photographedVariant
+              ? `Shown in ${photographedVariant.name}`
+              : 'Preview shade'}
+          </span>
+        )}
+
         {/* Quiet Wishlist Toggle */}
         <button
           type="button"
           onClick={() => toggleWishlist(product.id)}
           aria-label={isSaved ? `Remove ${product.name} from favorites` : `Save ${product.name} to favorites`}
-          className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-[#FAF9F6]/90 border border-[#211B18]/10 flex items-center justify-center text-[#211B18] hover:bg-white transition-colors cursor-pointer"
+          className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-[#FAF9F6]/90 border border-[#211B18]/10 flex items-center justify-center text-[#211B18] hover:bg-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
         >
           <Heart className={`w-4 h-4 ${isSaved ? 'fill-[#211B18]' : ''}`} />
         </button>
 
-        {/* Quick Add on Hover */}
+        {/* Quick Add: Always accessible on touch devices/tablets, hover/focus reveal on hover-capable devices */}
         <button
           type="button"
-          onClick={() =>
-            addItem(
-              product,
-              quickAddSize,
-              selectedColor.name,
-              selectedColor.hex,
-              1
-            )
-          }
-          className="absolute bottom-3.5 left-3.5 right-3.5 py-2.5 px-4 rounded-full bg-[#211B18]/92 text-[#FAF9F6] text-xs font-medium tracking-wider opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
+          onClick={handleQuickAdd}
+          className="absolute bottom-3 left-3 right-3 py-2 sm:py-2.5 px-4 rounded-full bg-[#211B18]/92 text-[#FAF9F6] text-xs font-medium tracking-wider opacity-100 translate-y-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:translate-y-2 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-focus-within:translate-y-0 focus-visible:opacity-100 focus-visible:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
-          <ShoppingBag className="w-3.5 h-3.5" />
-          <span>Quick Add · {quickAddSize}</span>
+          {justAdded ? (
+            <>
+              <Check className="w-3.5 h-3.5" />
+              <span>Added · {quickAddSize}</span>
+            </>
+          ) : (
+            <>
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>Quick Add · {quickAddSize}</span>
+            </>
+          )}
         </button>
       </div>
 
       {/* Unboxed Clean Editorial Metadata */}
-      <div className="pt-4 space-y-2">
+      <div className="pt-4 space-y-1.5">
         <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.14em] text-[#765D4B]">
           <span>
             {product.category} <span aria-hidden="true">·</span> {product.stockStatus}
           </span>
           {typeof product.showroomOrder === 'number' && (
             <Link
-              to={`/?tryOn=${product.slug}`}
+              to={`/?tryOn=${product.slug}&color=${encodeURIComponent(selectedColor.name)}`}
               className="inline-flex items-center gap-1 text-[#211B18]/70 hover:text-[#171310]"
             >
               <Sparkles className="w-3 h-3" />
@@ -121,24 +168,40 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 pt-0.5">
-          {product.variants.map((variant) => {
-            const active = variant.id === selectedColor.id;
-            return (
-              <button
-                key={variant.id}
-                type="button"
-                aria-label={`Select ${variant.name} for ${product.name}`}
-                onClick={() => setSelectedColor(variant)}
-                className={`w-3.5 h-3.5 rounded-full transition-transform cursor-pointer ${
-                  active
-                    ? 'ring-1 ring-[#211B18] ring-offset-2 ring-offset-[#F5F1EA] scale-110'
-                    : 'ring-1 ring-[#211B18]/20 opacity-80 hover:opacity-100'
-                }`}
-                style={{ backgroundColor: variant.hex }}
-              />
-            );
-          })}
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <div
+            className="flex items-center gap-0.5 -ml-1"
+            role="radiogroup"
+            aria-label={`${product.name} colors`}
+          >
+            {product.variants.map((variant) => {
+              const active = variant.id === selectedColor.id;
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={`Select ${variant.name} for ${product.name}`}
+                  title={variant.name}
+                  onClick={() => setSelectedColor(variant)}
+                  className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#211B18]"
+                >
+                  <span
+                    className={`w-3.5 h-3.5 rounded-full transition-transform ${
+                      active
+                        ? 'ring-1 ring-[#211B18] ring-offset-2 ring-offset-[#F5F1EA] scale-110'
+                        : 'ring-1 ring-[#211B18]/20 opacity-80 hover:opacity-100'
+                    }`}
+                    style={{ backgroundColor: variant.hex }}
+                  />
+                </button>
+              );
+            })}
+          </div>
+          <span className="text-[11px] text-[#211B18]/60 truncate">
+            {selectedColor.name}
+          </span>
         </div>
       </div>
     </article>

@@ -12,13 +12,15 @@ interface ProductArcProps {
   activeColorName?: string;
   onActiveCardChange: (cardIndex: number) => void;
   onActiveCardSelect?: (product: Product) => boolean;
+  shouldPromptTryOn?: (product: Product) => boolean;
   isMobile: boolean;
   reducedMotion: boolean;
 }
 
 const VISUAL_ANCHORS = [0, 0.5, 1.5, 2.5, 3.5, 4.5, 5];
 const DESKTOP_X_STOPS = [0, 0.232, 0.345, 0.428, 0.486, 0.515, 0.525];
-const MOBILE_X_STOPS = [0, 0.355, 0.47, 0.548, 0.598, 0.622, 0.632];
+const TABLET_X_STOPS = [0, 0.285, 0.39, 0.465, 0.515, 0.54, 0.55];
+const MOBILE_X_STOPS = [0, 0.295, 0.415, 0.495, 0.545, 0.57, 0.58];
 
 function interpolateVisualStops(absVisualDelta: number, stops: number[]): number {
   const clamped = Math.min(5, Math.max(0, absVisualDelta));
@@ -39,6 +41,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
   activeColorName,
   onActiveCardChange,
   onActiveCardSelect,
+  shouldPromptTryOn,
   isMobile,
   reducedMotion,
 }) => {
@@ -51,7 +54,12 @@ export const ProductArc: React.FC<ProductArcProps> = ({
     typeof window !== 'undefined' ? window.innerWidth : 1440
   );
 
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const cardElsRef = useRef<Array<HTMLButtonElement | null>>([]);
+  const styleCacheRef = useRef<
+    Array<{ transform: string; opacity: string; zIndex: string; pointerEvents: string }>
+  >([]);
+
   const targetIndexRef = useRef<number>(activeCardIndex);
   const floatIndexRef = useRef<number>(activeCardIndex);
   const velocityRef = useRef<number>(0);
@@ -64,6 +72,190 @@ export const ProductArc: React.FC<ProductArcProps> = ({
   const dragMovedRef = useRef<boolean>(false);
   const lastWheelTimeRef = useRef<number>(0);
 
+  const rafIdRef = useRef<number>(0);
+  const isInViewportRef = useRef<boolean>(true);
+  const isPageVisibleRef = useRef<boolean>(
+    typeof document !== 'undefined' ? document.visibilityState !== 'hidden' : true
+  );
+
+  const applyCardTransforms = useCallback(
+    (now: number, isSettled: boolean) => {
+      const isSmallMobile = viewportWidth < 640;
+      const isTablet = viewportWidth >= 640 && viewportWidth < 1024;
+      const xStops = isSmallMobile
+        ? MOBILE_X_STOPS
+        : isTablet
+          ? TABLET_X_STOPS
+          : DESKTOP_X_STOPS;
+      const baseYOffset = isSmallMobile ? -32 : isTablet ? -28 : -26;
+      const archLiftMax = isSmallMobile ? 24 : isTablet ? 40 : 56;
+      const introEase =
+        introRef.current >= 1 ? 1 : 1 - Math.pow(1 - introRef.current, 3);
+      const t = now * 0.001;
+
+      for (let i = 0; i < totalCards; i++) {
+        const el = cardElsRef.current[i];
+        if (!el) continue;
+
+        const rawDelta = shortestCircularOffset(i, floatIndexRef.current, totalCards);
+        const absRaw = Math.abs(rawDelta);
+
+        const visualDelta = shortestCircularOffset(
+          i,
+          floatIndexRef.current - 0.5,
+          totalCards
+        );
+        const absV = Math.abs(visualDelta);
+        const sign = visualDelta < 0 ? -1 : 1;
+
+        const xNorm = interpolateVisualStops(absV, xStops);
+        const tx = sign * xNorm * viewportWidth * introEase;
+
+        const isCrossingBehindModel = absV < 0.42;
+        const isOuterArc = absV > 2.1;
+
+        const activeBoost = absRaw < 0.5 ? (1 - absRaw * 2) * 0.06 : 0;
+        const scale = isCrossingBehindModel
+          ? 0.72 + (absV / 0.42) * 0.24
+          : Math.max(0.48, 0.99 - Math.max(0, absV - 0.5) * 0.13 + activeBoost);
+
+        let tz: number;
+        if (isCrossingBehindModel) {
+          const crossProgress = absV / 0.42;
+          tz = -185 + crossProgress * 225;
+        } else if (absV < 1.5) {
+          tz = 82 - (absV - 0.5) * 92;
+        } else {
+          tz = -10 - (absV - 1.5) * 102;
+        }
+
+        const archLift =
+          -Math.min(1, Math.max(0, (absV - 0.5) / 3)) * archLiftMax;
+        const floatY =
+          reducedMotion || isSettled
+            ? 0
+            : Math.sin(t * 1.45 + i * 0.85) * (absV < 1 ? 2.5 : 4);
+        const ty = (baseYOffset + archLift) * introEase + floatY;
+
+        const rotateY = -visualDelta * (isSmallMobile ? 13 : 16) * introEase;
+        const rotateX = (absV < 1.2 ? 1.5 : -2.5) * introEase;
+
+        let opacity: number;
+        if (isCrossingBehindModel) {
+          opacity = 0.2 + (absV / 0.42) * 0.72;
+        } else if (absV > 3.4) {
+          opacity = Math.max(0.18, 0.54 - (absV - 3.4) * 0.22);
+        } else if (isOuterArc) {
+          opacity = Math.max(0.38, 0.78 - (absV - 2.1) * 0.18);
+        } else {
+          opacity = Math.min(
+            1,
+            Math.max(0.8, 0.98 - Math.max(0, absV - 0.5) * 0.1 + activeBoost)
+          );
+        }
+
+        let zIndex: number;
+        if (isCrossingBehindModel) {
+          zIndex = 8;
+        } else if (absRaw < 0.4) {
+          zIndex = 29;
+        } else if (absV < 1.4) {
+          zIndex = Math.round(28 - absV * 2);
+        } else {
+          zIndex = Math.round(21 - absV * 3.5);
+        }
+
+        const nextTransform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, ${tz.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) rotateX(${rotateX.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        const nextOpacity = opacity.toFixed(3);
+        const nextZIndex = String(zIndex);
+        const nextPointerEvents = isCrossingBehindModel ? 'none' : 'auto';
+
+        const prev = styleCacheRef.current[i];
+        if (!prev || prev.transform !== nextTransform) {
+          el.style.transform = nextTransform;
+        }
+        if (!prev || prev.opacity !== nextOpacity) {
+          el.style.opacity = nextOpacity;
+        }
+        if (!prev || prev.zIndex !== nextZIndex) {
+          el.style.zIndex = nextZIndex;
+        }
+        if (!prev || prev.pointerEvents !== nextPointerEvents) {
+          el.style.pointerEvents = nextPointerEvents;
+        }
+        styleCacheRef.current[i] = {
+          transform: nextTransform,
+          opacity: nextOpacity,
+          zIndex: nextZIndex,
+          pointerEvents: nextPointerEvents,
+        };
+      }
+    },
+    [reducedMotion, totalCards, viewportWidth]
+  );
+
+  const stopLoop = useCallback(() => {
+    if (rafIdRef.current) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = 0;
+    }
+  }, []);
+
+  const startLoop = useCallback(() => {
+    if (reducedMotion) {
+      introRef.current = 1;
+      floatIndexRef.current = targetIndexRef.current;
+      velocityRef.current = 0;
+      applyCardTransforms(performance.now(), true);
+      stopLoop();
+      return;
+    }
+
+    if (rafIdRef.current || !isInViewportRef.current || !isPageVisibleRef.current) {
+      return;
+    }
+
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      rafIdRef.current = 0;
+      if (!isInViewportRef.current || !isPageVisibleRef.current) return;
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      if (introRef.current < 1) {
+        introRef.current = Math.min(1, introRef.current + dt * 1.35);
+      }
+
+      if (!isDraggingRef.current) {
+        const stiffness = 135;
+        const damping = 18;
+        const force = (targetIndexRef.current - floatIndexRef.current) * stiffness;
+        velocityRef.current += (force - velocityRef.current * damping) * dt;
+        floatIndexRef.current += velocityRef.current * dt;
+      }
+
+      const settled =
+        !isDraggingRef.current &&
+        introRef.current >= 1 &&
+        Math.abs(targetIndexRef.current - floatIndexRef.current) < 0.0012 &&
+        Math.abs(velocityRef.current) < 0.0012;
+
+      if (settled) {
+        floatIndexRef.current = targetIndexRef.current;
+        velocityRef.current = 0;
+        applyCardTransforms(now, true);
+        return; // Sleep rAF completely once animation settles
+      }
+
+      applyCardTransforms(now, false);
+      rafIdRef.current = requestAnimationFrame(tick);
+    };
+
+    rafIdRef.current = requestAnimationFrame(tick);
+  }, [applyCardTransforms, reducedMotion, stopLoop]);
+
   useEffect(() => {
     const currentWrapped = wrapIndex(Math.round(targetIndexRef.current), totalCards);
     if (currentWrapped !== activeCardIndex) {
@@ -74,21 +266,66 @@ export const ProductArc: React.FC<ProductArcProps> = ({
       );
       targetIndexRef.current += delta;
     }
-  }, [activeCardIndex, totalCards]);
+    startLoop();
+  }, [activeCardIndex, totalCards, startLoop]);
 
   useEffect(() => {
-    const onResize = () => setViewportWidth(window.innerWidth);
-    window.addEventListener('resize', onResize);
+    const onResize = () => {
+      setViewportWidth(window.innerWidth);
+      startLoop();
+    };
+    window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
-  }, []);
+  }, [startLoop]);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              isInViewportRef.current = entry ? entry.isIntersecting : true;
+              if (isInViewportRef.current && isPageVisibleRef.current) {
+                startLoop();
+              } else {
+                stopLoop();
+              }
+            },
+            { threshold: 0.02 }
+          )
+        : null;
+
+    observer?.observe(el);
+
+    const onVisibility = () => {
+      isPageVisibleRef.current = document.visibilityState !== 'hidden';
+      if (isPageVisibleRef.current && isInViewportRef.current) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    startLoop();
+
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      stopLoop();
+    };
+  }, [startLoop, stopLoop]);
 
   const stepBy = useCallback(
     (delta: number) => {
       targetIndexRef.current += delta;
       const wrapped = wrapIndex(Math.round(targetIndexRef.current), totalCards);
       onActiveCardChange(wrapped);
+      startLoop();
     },
-    [onActiveCardChange, totalCards]
+    [onActiveCardChange, startLoop, totalCards]
   );
 
   // Keyboard arrow navigation
@@ -108,123 +345,6 @@ export const ProductArc: React.FC<ProductArcProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [stepBy]);
 
-  // Continuous 3D spatial flanking arc loop:
-  // Keeps central viewing corridor open for the full-body male model (including trousers & footwear).
-  useEffect(() => {
-    let rafId = 0;
-    let lastTime = performance.now();
-    const xStops = isMobile ? MOBILE_X_STOPS : DESKTOP_X_STOPS;
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
-
-      if (introRef.current < 1) {
-        introRef.current = Math.min(1, introRef.current + dt * 1.35);
-      }
-      const introEase =
-        introRef.current >= 1
-          ? 1
-          : 1 - Math.pow(1 - introRef.current, 3);
-
-      if (!isDraggingRef.current) {
-        if (reducedMotion) {
-          floatIndexRef.current = targetIndexRef.current;
-          velocityRef.current = 0;
-        } else {
-          const stiffness = 135;
-          const damping = 18;
-          const force = (targetIndexRef.current - floatIndexRef.current) * stiffness;
-          velocityRef.current += (force - velocityRef.current * damping) * dt;
-          floatIndexRef.current += velocityRef.current * dt;
-        }
-      }
-
-      const t = now * 0.001;
-
-      for (let i = 0; i < totalCards; i++) {
-        const el = cardElsRef.current[i];
-        if (!el) continue;
-
-        const rawDelta = shortestCircularOffset(i, floatIndexRef.current, totalCards);
-        const absRaw = Math.abs(rawDelta);
-
-        const visualDelta = shortestCircularOffset(i, floatIndexRef.current - 0.5, totalCards);
-        const absV = Math.abs(visualDelta);
-        const sign = visualDelta < 0 ? -1 : 1;
-
-        const xNorm = interpolateVisualStops(absV, xStops);
-        const tx = sign * xNorm * viewportWidth * introEase;
-
-        const isCrossingBehindModel = absV < 0.42;
-        const isOuterArc = absV > 2.1;
-
-        const activeBoost = absRaw < 0.5 ? (1 - absRaw * 2) * 0.06 : 0;
-        const scale = isCrossingBehindModel
-          ? 0.72 + (absV / 0.42) * 0.24
-          : Math.max(0.46, 0.99 - Math.max(0, absV - 0.5) * 0.13 + activeBoost);
-
-        let tz: number;
-        if (isCrossingBehindModel) {
-          const crossProgress = absV / 0.42;
-          tz = -185 + crossProgress * 225;
-        } else if (absV < 1.5) {
-          tz = 82 - (absV - 0.5) * 92;
-        } else {
-          tz = -10 - (absV - 1.5) * 102;
-        }
-
-        const baseYOffset = isMobile ? -44 : -26;
-        const archLift = -Math.min(1, Math.max(0, (absV - 0.5) / 3)) * (isMobile ? 32 : 56);
-        const floatY =
-          reducedMotion ? 0 : Math.sin(t * 1.45 + i * 0.85) * (absV < 1 ? 3.5 : 5.5);
-        const ty = (baseYOffset + archLift) * introEase + floatY;
-
-        const rotateY = -visualDelta * (isMobile ? 14 : 16) * introEase;
-        const rotateX = (absV < 1.2 ? 1.5 : -2.5) * introEase;
-
-        let opacity: number;
-        if (isCrossingBehindModel) {
-          opacity = 0.2 + (absV / 0.42) * 0.72;
-        } else if (absV > 3.4) {
-          opacity = Math.max(0.18, 0.54 - (absV - 3.4) * 0.22);
-        } else if (isOuterArc) {
-          opacity = Math.max(0.38, 0.78 - (absV - 2.1) * 0.18);
-        } else {
-          opacity = Math.min(1, Math.max(0.8, 0.98 - Math.max(0, absV - 0.5) * 0.1 + activeBoost));
-        }
-
-        const blurPx = isCrossingBehindModel
-          ? (1 - absV / 0.42) * 2.5
-          : absV <= 1.25
-            ? 0
-            : Math.min(4.5, (absV - 1.25) * 1.35);
-
-        let zIndex: number;
-        if (isCrossingBehindModel) {
-          zIndex = 8;
-        } else if (absRaw < 0.4) {
-          zIndex = 29;
-        } else if (absV < 1.4) {
-          zIndex = Math.round(28 - absV * 2);
-        } else {
-          zIndex = Math.round(21 - absV * 3.5);
-        }
-
-        el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, ${tz.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) rotateX(${rotateX.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-        el.style.opacity = opacity.toFixed(3);
-        el.style.filter = blurPx > 0.15 ? `blur(${blurPx.toFixed(2)}px)` : 'none';
-        el.style.zIndex = String(zIndex);
-        el.style.pointerEvents = isCrossingBehindModel ? 'none' : 'auto';
-      }
-
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [isMobile, reducedMotion, totalCards, viewportWidth]);
-
   const finishDrag = useCallback(() => {
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
@@ -237,7 +357,8 @@ export const ProductArc: React.FC<ProductArcProps> = ({
       targetIndexRef.current = snapped;
       onActiveCardChange(wrapIndex(snapped, totalCards));
     }
-  }, [onActiveCardChange, totalCards]);
+    startLoop();
+  }, [onActiveCardChange, startLoop, totalCards]);
 
   useEffect(() => {
     const onWindowMove = (e: PointerEvent) => {
@@ -254,8 +375,9 @@ export const ProductArc: React.FC<ProductArcProps> = ({
       dragLastXRef.current = e.clientX;
       dragLastTimeRef.current = now;
 
-      const sensitivity = isMobile ? 160 : 250;
+      const sensitivity = viewportWidth < 768 ? 160 : 250;
       floatIndexRef.current -= dx / sensitivity;
+      startLoop();
     };
 
     const onWindowUp = () => {
@@ -273,7 +395,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
       window.removeEventListener('pointerup', onWindowUp);
       window.removeEventListener('pointercancel', onWindowUp);
     };
-  }, [finishDrag, isMobile]);
+  }, [finishDrag, startLoop, viewportWidth]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -284,6 +406,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
     dragLastXRef.current = e.clientX;
     dragLastTimeRef.current = performance.now();
     dragVelocityPxRef.current = 0;
+    startLoop();
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
@@ -296,12 +419,16 @@ export const ProductArc: React.FC<ProductArcProps> = ({
     stepBy(e.deltaX > 0 ? 1 : -1);
   };
 
-  const cardWidthStyle = isMobile
-    ? 'min(23vw, 118px)'
-    : 'min(13.2vw, 27vh)';
+  const cardWidthStyle =
+    viewportWidth < 640
+      ? 'clamp(96px, 26vw, 118px)'
+      : viewportWidth < 1024
+        ? 'clamp(134px, 19vw, 168px)'
+        : 'clamp(148px, min(13.4vw, 25vh), 235px)';
 
   return (
     <div
+      ref={stageRef}
       className={`absolute inset-0 z-[15] flex items-center justify-center overflow-hidden touch-pan-y select-none ${
         isDragging ? 'cursor-grabbing' : 'cursor-grab'
       }`}
@@ -321,6 +448,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
               ? getProductVariant(product, activeColorName)
               : product.variants[0];
           const cardImage = activeVariant.productImage;
+          const showWearHint = isActive && Boolean(shouldPromptTryOn?.(product));
 
           return (
             <button
@@ -331,7 +459,9 @@ export const ProductArc: React.FC<ProductArcProps> = ({
               type="button"
               aria-label={
                 isActive
-                  ? `${product.name}, ${formatPrice(product.price)} — View product details`
+                  ? showWearHint
+                    ? `Wear ${product.name}, ${formatPrice(product.price)} on model`
+                    : `${product.name}, ${formatPrice(product.price)} — View product details`
                   : `Try on ${product.name}, ${formatPrice(product.price)}`
               }
               aria-pressed={isActive}
@@ -374,21 +504,29 @@ export const ProductArc: React.FC<ProductArcProps> = ({
                   position={activeVariant.imagePosition ?? product.imagePosition}
                   scale={activeVariant.imageScale ?? product.imageScale}
                   origin={activeVariant.imageOrigin ?? product.imageOrigin}
+                  loading="eager"
+                  sizes="(max-width: 640px) 130px, (max-width: 1024px) 170px, 240px"
                   className="w-full h-full object-cover transition-transform duration-500 ease-out"
                 />
+
+                {isActive && (
+                  <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-[#171310]/75 backdrop-blur-xs text-[9px] font-medium tracking-wide text-[#FAF9F6] border border-white/20">
+                    {showWearHint ? 'Wear on Model' : 'View Piece →'}
+                  </span>
+                )}
               </div>
 
               {/* Product name & price near bottom */}
-              <div className="pt-2 px-0.5 space-y-0.5">
+              <div className="pt-1.5 sm:pt-2 px-0.5 space-y-0.5">
                 <p
-                  className="text-[11px] md:text-[13px] font-medium text-white leading-tight truncate"
-                  style={{ textShadow: '0 1px 6px rgba(15,12,10,0.6)' }}
+                  className="text-[11px] sm:text-xs md:text-[13px] font-medium text-white leading-tight truncate"
+                  style={{ textShadow: '0 1px 6px rgba(15,12,10,0.65)' }}
                 >
                   {product.name}
                 </p>
                 <p
-                  className="text-[10px] md:text-xs font-semibold text-white/90 tabular-nums"
-                  style={{ textShadow: '0 1px 6px rgba(15,12,10,0.6)' }}
+                  className="text-[10px] md:text-xs font-semibold text-white/95 tabular-nums"
+                  style={{ textShadow: '0 1px 6px rgba(15,12,10,0.65)' }}
                 >
                   {formatPrice(product.price)}
                 </p>
@@ -398,7 +536,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
         })}
       </div>
 
-      {/* Desktop Previous / Next Arrow Controls positioned clear of tool rail and side cards */}
+      {/* Desktop / Tablet Previous & Next Arrow Controls positioned clear of tool rail and side cards */}
       {!isMobile && (
         <>
           <button
@@ -408,7 +546,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
               e.stopPropagation();
               stepBy(-1);
             }}
-            className="hidden md:flex items-center justify-center absolute left-[max(76px,calc(50%-min(42vw,520px)))] bottom-[120px] lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 z-30 w-10 h-10 rounded-full maison-glass text-white hover:bg-white/30 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+            className="hidden md:flex items-center justify-center absolute left-[max(72px,calc(50%-min(43vw,520px)))] bottom-[165px] lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 z-30 w-10 h-10 rounded-full maison-glass text-white hover:bg-white/30 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -420,7 +558,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
               e.stopPropagation();
               stepBy(1);
             }}
-            className="hidden md:flex items-center justify-center absolute right-[max(24px,calc(50%-min(42vw,520px)))] bottom-[120px] lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 z-30 w-10 h-10 rounded-full maison-glass text-white hover:bg-white/30 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+            className="hidden md:flex items-center justify-center absolute right-[max(20px,calc(50%-min(43vw,520px)))] bottom-[165px] lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 z-30 w-10 h-10 rounded-full maison-glass text-white hover:bg-white/30 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

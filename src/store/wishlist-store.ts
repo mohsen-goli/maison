@@ -40,7 +40,7 @@ interface WishlistState {
 export const useWishlistStore = create<WishlistState>()(
   persist(
     (set, get) => ({
-      ids: ['maison-01', 'maison-05'],
+      ids: [],
       preferredSize: 'M',
       activeToolPanel: 'none',
       toggleWishlist: (productId) => {

@@ -16,7 +16,7 @@ export const ColorSelector: React.FC<ColorSelectorProps> = ({
   ringColor = 'ivory',
 }) => {
   return (
-    <div className="flex items-center gap-2" role="radiogroup" aria-label="Select garment color">
+    <div className="flex items-center gap-1" role="radiogroup" aria-label="Select garment color">
       {colors.map((color) => {
         const isActive = color.name === selectedColorName;
         return (
@@ -28,19 +28,23 @@ export const ColorSelector: React.FC<ColorSelectorProps> = ({
             aria-label={color.name}
             title={color.name}
             onClick={() => onSelect(color)}
-            className={cn(
-              'w-5 h-5 rounded-full transition-transform duration-200 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C5A77D]',
-              isActive ? 'scale-115' : 'hover:scale-105 opacity-85 hover:opacity-100',
-              ringColor === 'glass'
-                ? isActive
-                  ? 'ring-2 ring-white ring-offset-2 ring-offset-black/25'
-                  : 'ring-1 ring-white/50'
-                : isActive
-                  ? 'ring-2 ring-[#211B18] ring-offset-2 ring-offset-[#F5F1EA]'
-                  : 'ring-1 ring-[#211B18]/20'
-            )}
-            style={{ backgroundColor: color.hex }}
-          />
+            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C5A77D]"
+          >
+            <span
+              className={cn(
+                'w-4.5 h-4.5 rounded-full transition-transform duration-200 block',
+                isActive ? 'scale-115' : 'hover:scale-105 opacity-85 hover:opacity-100',
+                ringColor === 'glass'
+                  ? isActive
+                    ? 'ring-2 ring-white ring-offset-2 ring-offset-black/25'
+                    : 'ring-1 ring-white/50'
+                  : isActive
+                    ? 'ring-2 ring-[#211B18] ring-offset-2 ring-offset-[#F5F1EA]'
+                    : 'ring-1 ring-[#211B18]/20'
+              )}
+              style={{ backgroundColor: color.hex }}
+            />
+          </button>
         );
       })}
     </div>

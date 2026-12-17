@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { Footer } from '../components/layout/Footer';
 import { Header } from '../components/layout/Header';
-import { ASSET_MANIFEST } from '../data/assets';
+import { ASSET_MANIFEST, getResponsiveSrcSet } from '../data/assets';
 
 export const StoryPage: React.FC = () => {
   return (
@@ -37,8 +37,14 @@ export const StoryPage: React.FC = () => {
           >
             <img
               src={ASSET_MANIFEST.showroom.architecturalInterior}
+              srcSet={getResponsiveSrcSet(ASSET_MANIFEST.showroom.architecturalInterior)}
+              sizes="(max-width: 1280px) 92vw, 1200px"
+              width={1376}
+              height={768}
               alt="MAISON flagship architectural gallery"
               referrerPolicy="no-referrer"
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-full object-cover"
             />
           </motion.div>
@@ -106,9 +112,14 @@ export const StoryPage: React.FC = () => {
               >
                 <img
                   src={ASSET_MANIFEST.models.whiteLinenShirt}
+                  srcSet={getResponsiveSrcSet(ASSET_MANIFEST.models.whiteLinenShirt)}
+                  sizes="(max-width: 1024px) 44vw, 280px"
+                  width={896}
+                  height={1200}
                   alt="MAISON tailored Normandy linen shirt portrait"
                   referrerPolicy="no-referrer"
                   loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover object-[50%_8%]"
                 />
               </motion.div>
@@ -121,9 +132,14 @@ export const StoryPage: React.FC = () => {
               >
                 <img
                   src={ASSET_MANIFEST.models.blackJacket}
+                  srcSet={getResponsiveSrcSet(ASSET_MANIFEST.models.blackJacket)}
+                  sizes="(max-width: 1024px) 44vw, 280px"
+                  width={896}
+                  height={1200}
                   alt="MAISON double-faced virgin wool overshirt portrait"
                   referrerPolicy="no-referrer"
                   loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover object-[50%_8%]"
                 />
               </motion.div>

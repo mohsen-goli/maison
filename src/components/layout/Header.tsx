@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { ShoppingBag } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Menu, ShoppingBag, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { selectCartCount, useCartStore } from '../../store/cart-store';
 
@@ -51,6 +51,26 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
   const openDrawer = useCartStore((s) => s.openDrawer);
   const count = selectCartCount(items);
   const [scrolledPastShowroom, setScrolledPastShowroom] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const activeNavItem =
+    NAV_ITEMS.find((item) => item.match(location.pathname, location.search)) ??
+    NAV_ITEMS[0];
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     if (mode !== 'glass') return;
@@ -65,53 +85,135 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
 
   if (mode === 'glass') {
     return (
-      <header className="fixed top-4 left-0 right-0 z-40 px-4 flex items-center justify-center pointer-events-none">
-        <nav
-          aria-label="Primary Showroom Navigation"
-          className={cn(
-            'pointer-events-auto rounded-full px-2 py-1.5 flex items-center gap-1 max-w-[calc(100vw-24px)] overflow-x-auto no-scrollbar transition-colors duration-300',
-            scrolledPastShowroom ? 'maison-glass-dark' : 'maison-glass'
-          )}
-        >
-          <Link
-            to="/"
-            className="font-serif text-sm md:text-base font-semibold tracking-[0.22em] text-white px-3.5 py-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white rounded-full"
+      <header className="fixed top-3 sm:top-4 left-0 right-0 z-40 px-2.5 sm:px-4 flex flex-col items-center pointer-events-none">
+        <div className="pointer-events-auto flex items-center justify-between md:justify-center gap-1.5 sm:gap-2 w-full md:w-auto max-w-[calc(100vw-16px)]">
+          <div
+            className={cn(
+              'rounded-full px-1.5 sm:px-2 py-1 sm:py-1.5 flex items-center gap-1 min-w-0 transition-colors duration-300',
+              scrolledPastShowroom ? 'maison-glass-dark' : 'maison-glass'
+            )}
           >
-            MAISON
-          </Link>
-          <span className="h-4 w-px bg-white/30 shrink-0 hidden sm:block" aria-hidden="true" />
-          <div className="flex items-center gap-0.5 sm:gap-1">
-            {NAV_ITEMS.map((item) => {
-              const active = item.match(location.pathname, location.search);
-              return (
-                <Link
-                  key={item.label}
-                  to={item.to}
-                  className={cn(
-                    'relative px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-medium tracking-wide transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white',
-                    active ? 'text-[#171310]' : 'text-white/90 hover:text-white'
-                  )}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="showroom-nav-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 rounded-full bg-white shadow-sm"
-                    />
-                  )}
-                  <span className="relative z-10">{item.label}</span>
-                </Link>
-              );
-            })}
+            <Link
+              to="/"
+              className="font-serif text-[13px] sm:text-sm md:text-base font-semibold tracking-[0.2em] sm:tracking-[0.22em] text-white px-2.5 sm:px-3.5 py-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white rounded-full"
+            >
+              MAISON
+            </Link>
+            <span className="h-4 w-px bg-white/30 shrink-0 hidden md:block" aria-hidden="true" />
+
+            {/* Desktop inline navigation */}
+            <nav
+              aria-label="Primary Showroom Navigation"
+              className="hidden md:flex items-center gap-1"
+            >
+              {NAV_ITEMS.map((item) => {
+                const active = item.match(location.pathname, location.search);
+                return (
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    className={cn(
+                      'relative px-3.5 py-1.5 rounded-full text-[13px] font-medium tracking-wide transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white',
+                      active ? 'text-[#171310]' : 'text-white/90 hover:text-white'
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="showroom-nav-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="absolute inset-0 rounded-full bg-white shadow-sm"
+                      />
+                    )}
+                    <span className="relative z-10">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Mobile compact menu toggle (shows active section & opens full nav drawer) */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-showroom-menu"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="md:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-medium tracking-wide transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <span className="truncate max-w-[92px]">{activeNavItem.label}</span>
+              {mobileMenuOpen ? (
+                <X className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <Menu className="w-3.5 h-3.5 shrink-0" />
+              )}
+            </button>
           </div>
-        </nav>
+
+          {/* Persistent Shopping Bag Access across Hero & Scrolled Editorial Sections */}
+          <button
+            type="button"
+            onClick={openDrawer}
+            aria-label={`Open shopping bag (${count} items)`}
+            className={cn(
+              'relative shrink-0 h-9 sm:h-10 px-3 sm:px-3.5 rounded-full inline-flex items-center gap-1.5 text-white text-xs font-medium tracking-wide transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-white',
+              scrolledPastShowroom ? 'maison-glass-dark hover:bg-[#171310]' : 'maison-glass hover:bg-white/25'
+            )}
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Bag</span>
+            <span
+              className={cn(
+                'tabular-nums text-[10px] font-semibold',
+                count > 0
+                  ? 'min-w-[17px] h-[17px] px-1 rounded-full bg-white text-[#171310] flex items-center justify-center'
+                  : 'text-white/80'
+              )}
+            >
+              {count}
+            </span>
+          </button>
+        </div>
+
+        {/* Accessible Mobile Navigation Panel */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.nav
+              id="mobile-showroom-menu"
+              aria-label="Mobile Showroom Navigation"
+              initial={{ opacity: 0, y: -8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.18 }}
+              className="md:hidden pointer-events-auto mt-2 w-full max-w-[360px] rounded-2xl p-2 flex flex-col gap-1 shadow-xl maison-glass-dark"
+            >
+              {NAV_ITEMS.map((item) => {
+                const active = item.match(location.pathname, location.search);
+                return (
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={cn(
+                      'px-3.5 py-2.5 rounded-xl text-xs font-medium tracking-wide flex items-center justify-between transition-colors focus-visible:outline-2 focus-visible:outline-white',
+                      active
+                        ? 'bg-white text-[#171310] font-semibold'
+                        : 'text-white/90 hover:bg-white/12 hover:text-white'
+                    )}
+                  >
+                    <span>{item.label}</span>
+                    {active && <span className="text-[10px] uppercase tracking-widest">Active</span>}
+                  </Link>
+                );
+              })}
+            </motion.nav>
+          )}
+        </AnimatePresence>
       </header>
     );
   }
 
   return (
     <header className="sticky top-0 z-40 bg-[#F5F1EA]/92 backdrop-blur-md border-b border-[#211B18]/10">
-      <div className="max-w-7xl mx-auto px-5 md:px-10 h-16 md:h-20 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-5 md:px-10 h-16 md:h-20 flex items-center justify-between gap-4 sm:gap-8">
         <Link
           to="/"
           className="font-serif text-xl md:text-2xl font-semibold tracking-[0.22em] text-[#171310] whitespace-nowrap shrink-0"
@@ -145,41 +247,68 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
           })}
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={openDrawer}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#211B18] text-[#FAF9F6] text-xs font-medium tracking-wider hover:bg-[#171310] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full bg-[#211B18] text-[#FAF9F6] text-xs font-medium tracking-wider hover:bg-[#171310] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span className="tabular-nums">Bag ({count})</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-editorial-menu"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="md:hidden w-9 h-9 rounded-full border border-[#211B18]/20 bg-[#FAF9F6] flex items-center justify-center text-[#171310] hover:bg-[#211B18]/5 transition-colors cursor-pointer"
+          >
+            {mobileMenuOpen ? (
+              <X className="w-4 h-4" />
+            ) : (
+              <Menu className="w-4 h-4" />
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Compact mobile horizontal nav row */}
-      <nav
-        aria-label="Mobile Navigation"
-        className="md:hidden flex items-center gap-4 px-5 pb-3 overflow-x-auto no-scrollbar text-xs font-medium text-[#211B18]/75"
-      >
-        {NAV_ITEMS.map((item) => {
-          const active = item.match(location.pathname, location.search);
-          return (
-            <Link
-              key={item.label}
-              to={item.to}
-              className={cn(
-                'whitespace-nowrap shrink-0 pb-1 transition-colors',
-                active
-                  ? 'text-[#171310] border-b border-[#211B18] font-semibold'
-                  : 'hover:text-[#171310]'
-              )}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
+      {/* Expandable Mobile Navigation Drawer */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.nav
+            id="mobile-editorial-menu"
+            aria-label="Mobile Navigation"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="md:hidden overflow-hidden border-t border-[#211B18]/10 bg-[#FAF9F6]"
+          >
+            <div className="px-4 py-3 flex flex-col gap-1">
+              {NAV_ITEMS.map((item) => {
+                const active = item.match(location.pathname, location.search);
+                return (
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={cn(
+                      'px-3 py-2.5 rounded-xl text-xs font-medium tracking-wide flex items-center justify-between transition-colors',
+                      active
+                        ? 'bg-[#211B18] text-[#FAF9F6] font-semibold'
+                        : 'text-[#211B18]/85 hover:bg-[#211B18]/6 hover:text-[#171310]'
+                    )}
+                  >
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </header>
   );
 };

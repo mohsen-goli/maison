@@ -32,6 +32,16 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
   ).filter((src, idx) => idx === 0 || Boolean(src));
   const activeGalleryImage = gallery[selectedImageIdx] ?? primaryVariantImage;
 
+  const isRepresentativePreview =
+    selectedImageIdx === 0 &&
+    !selectedColor.hasVerifiedModelImage &&
+    Boolean(activeGalleryImage);
+  const photographedVariant = !selectedColor.hasVerifiedModelImage && primaryVariantImage
+    ? product.variants.find(
+        (v) => v.hasVerifiedModelImage && v.productImage === primaryVariantImage
+      )
+    : undefined;
+
   const addItem = useCartStore((s) => s.addItem);
   const wishlistIds = useWishlistStore((s) => s.ids);
   const toggleWishlist = useWishlistStore((s) => s.toggleWishlist);
@@ -40,10 +50,15 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
   const related = getRelatedProducts(product, 3);
   const isShowroomItem = typeof product.showroomOrder === 'number';
 
+  useEffect(() => {
+    if (!addedFeedback) return;
+    const id = window.setTimeout(() => setAddedFeedback(false), 1600);
+    return () => window.clearTimeout(id);
+  }, [addedFeedback]);
+
   const handleAdd = () => {
     addItem(product, selectedSize, selectedColor.name, selectedColor.hex, 1);
     setAddedFeedback(true);
-    window.setTimeout(() => setAddedFeedback(false), 1600);
   };
 
   return (
@@ -65,14 +80,39 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
           <div className="aspect-[4/4.6] rounded-2xl bg-[#FAF9F6] border border-[#211B18]/10 overflow-hidden relative flex items-center justify-center">
             <ProductImage
               src={activeGalleryImage}
-              alt={`${product.name} in ${selectedColor.name} view ${selectedImageIdx + 1}`}
+              alt={
+                isRepresentativePreview && photographedVariant
+                  ? `${product.name} in ${selectedColor.name} (representative studio preview shown in ${photographedVariant.name})`
+                  : `${product.name} in ${selectedColor.name} view ${selectedImageIdx + 1}`
+              }
               silhouette={product.silhouette}
               colorHex={selectedColor.hex}
-              position={selectedImageIdx === 0 ? product.imagePosition : '50% 45%'}
-              scale={selectedImageIdx === 0 ? product.imageScale : 1}
-              origin={selectedImageIdx === 0 ? product.imageOrigin : undefined}
+              position={
+                selectedImageIdx === 0
+                  ? (selectedColor.imagePosition ?? product.imagePosition)
+                  : '50% 45%'
+              }
+              scale={
+                selectedImageIdx === 0
+                  ? (selectedColor.imageScale ?? product.imageScale)
+                  : 1
+              }
+              origin={
+                selectedImageIdx === 0
+                  ? (selectedColor.imageOrigin ?? product.imageOrigin)
+                  : undefined
+              }
+              fetchPriority="high"
+              sizes="(max-width: 1023px) 94vw, 55vw"
               className="w-full h-full object-cover"
             />
+
+            {isRepresentativePreview && (
+              <div className="pointer-events-none absolute bottom-3.5 left-3.5 right-3.5 sm:right-auto max-w-full px-3 py-1.5 rounded-full bg-[#FAF9F6]/94 border border-[#211B18]/12 text-[11px] font-medium text-[#211B18]/85 shadow-xs truncate">
+                Representative studio preview
+                {photographedVariant ? ` · Shown in ${photographedVariant.name}` : ''}
+              </div>
+            )}
           </div>
 
           {/* Gallery View Switcher */}
@@ -95,9 +135,23 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
                     alt={`${product.name} thumbnail ${idx + 1}`}
                     silhouette={product.silhouette}
                     colorHex={selectedColor.hex}
-                    position={idx === 0 ? product.imagePosition : '50% 45%'}
-                    scale={idx === 0 ? product.imageScale : 1}
-                    origin={idx === 0 ? product.imageOrigin : undefined}
+                    position={
+                      idx === 0
+                        ? (selectedColor.imagePosition ?? product.imagePosition)
+                        : '50% 45%'
+                    }
+                    scale={
+                      idx === 0
+                        ? (selectedColor.imageScale ?? product.imageScale)
+                        : 1
+                    }
+                    origin={
+                      idx === 0
+                        ? (selectedColor.imageOrigin ?? product.imageOrigin)
+                        : undefined
+                    }
+                    loading="lazy"
+                    sizes="96px"
                     className="w-full h-full object-cover"
                   />
                 </button>
@@ -161,6 +215,12 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
               }}
               ringColor="ivory"
             />
+            {!selectedColor.hasVerifiedModelImage && Boolean(primaryVariantImage) && (
+              <p className="text-[11px] leading-relaxed text-[#765D4B]">
+                Studio photography is currently shown in{' '}
+                {photographedVariant?.name ?? 'our signature shade'}; the {selectedColor.name} swatch indicates the finished garment dye.
+              </p>
+            )}
           </div>
 
           {/* Size Selection */}
@@ -211,7 +271,11 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
 
           {/* Virtual Try-On Entry Point */}
           <Link
-            to={isShowroomItem ? `/?tryOn=${product.slug}` : '/'}
+            to={
+              isShowroomItem
+                ? `/?tryOn=${product.slug}&color=${encodeURIComponent(selectedColor.name)}`
+                : '/'
+            }
             className="flex items-center justify-between px-5 py-3.5 rounded-2xl bg-[#FAF9F6] border border-[#211B18]/12 hover:border-[#211B18]/35 transition-colors"
           >
             <div className="flex items-center gap-3">

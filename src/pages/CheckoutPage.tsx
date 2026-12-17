@@ -445,23 +445,22 @@ export const CheckoutPage: React.FC = () => {
               <div className="space-y-4 max-h-[320px] overflow-y-auto pr-1">
                 {items.map((item) => {
                   const product = PRODUCTS.find((p) => p.id === item.productId);
+                  const variant = product
+                    ? getProductVariant(product, item.variantId || item.colorName)
+                    : undefined;
+                  const thumbnailSrc = variant?.productImage ?? item.image ?? '';
                   return (
                     <div key={item.id} className="flex items-center gap-3.5">
                       <div className="w-14 h-16 rounded-xl bg-[#F5F1EA] overflow-hidden shrink-0">
                         <ProductImage
-                          src={
-                            item.image !== undefined
-                              ? item.image
-                              : product
-                                ? getProductVariant(product, item.variantId || item.colorName).productImage
-                                : ''
-                          }
+                          src={thumbnailSrc}
                           alt={`${item.name} in ${item.colorName}`}
                           silhouette={product?.silhouette ?? 'crew-tee'}
                           colorHex={item.colorHex}
-                          position={product?.imagePosition}
-                          scale={product?.imageScale}
-                          origin={product?.imageOrigin}
+                          position={variant?.imagePosition ?? product?.imagePosition}
+                          scale={variant?.imageScale ?? product?.imageScale}
+                          origin={variant?.imageOrigin ?? product?.imageOrigin}
+                          sizes="64px"
                           className="w-full h-full object-cover"
                         />
                       </div>

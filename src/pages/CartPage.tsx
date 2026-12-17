@@ -78,6 +78,10 @@ export const CartPage: React.FC = () => {
             <div className="lg:col-span-8 space-y-6">
               {items.map((item) => {
                 const product = PRODUCTS.find((p) => p.id === item.productId);
+                const variant = product
+                  ? getProductVariant(product, item.variantId || item.colorName)
+                  : undefined;
+                const thumbnailSrc = variant?.productImage ?? item.image ?? '';
                 return (
                   <div
                     key={item.id}
@@ -88,19 +92,14 @@ export const CartPage: React.FC = () => {
                       className="w-24 h-28 rounded-xl bg-[#F5F1EA] overflow-hidden shrink-0"
                     >
                       <ProductImage
-                        src={
-                          item.image !== undefined
-                            ? item.image
-                            : product
-                              ? getProductVariant(product, item.variantId || item.colorName).productImage
-                              : ''
-                        }
+                        src={thumbnailSrc}
                         alt={`${item.name} in ${item.colorName}`}
                         silhouette={product?.silhouette ?? 'crew-tee'}
                         colorHex={item.colorHex}
-                        position={product?.imagePosition}
-                        scale={product?.imageScale}
-                        origin={product?.imageOrigin}
+                        position={variant?.imagePosition ?? product?.imagePosition}
+                        scale={variant?.imageScale ?? product?.imageScale}
+                        origin={variant?.imageOrigin ?? product?.imageOrigin}
+                        sizes="96px"
                         className="w-full h-full object-cover"
                       />
                     </Link>
