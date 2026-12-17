@@ -1,8 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { getProductVariant, PRODUCTS } from '../../data/products';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { formatPrice } from '../../lib/utils';
 import {
   selectCartCount,
@@ -18,62 +20,89 @@ export const CartDrawer: React.FC = () => {
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
 
-  const count = selectCartCount(items);
-  const subtotal = selectCartSubtotal(items);
+  const reducedMotion = useReducedMotion();
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [statusMessage, setStatusMessage] = useState('');
+
+  useDialogA11y({
+    isOpen,
+    onClose: closeDrawer,
+    containerRef: drawerRef,
+    initialFocusRef: closeBtnRef,
+  });
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) closeDrawer();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, closeDrawer]);
+    if (!statusMessage) return;
+    const id = window.setTimeout(() => setStatusMessage(''), 2200);
+    return () => window.clearTimeout(id);
+  }, [statusMessage]);
+
+  const count = selectCartCount(items);
+  const subtotal = selectCartSubtotal(items);
 
   return (
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={reducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            exit={reducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0.01 : 0.2 }}
             onClick={closeDrawer}
             className="fixed inset-0 bg-[#171310]/55 backdrop-blur-xs"
           />
 
           <motion.aside
+            ref={drawerRef}
             role="dialog"
             aria-modal="true"
             aria-label="Shopping Bag"
-            initial={{ x: '100%' }}
+            tabIndex={-1}
+            initial={reducedMotion ? false : { x: '100%' }}
             animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 360, damping: 36 }}
+            exit={reducedMotion ? undefined : { x: '100%' }}
+            transition={
+              reducedMotion
+                ? { duration: 0.01 }
+                : { type: 'spring', stiffness: 360, damping: 36 }
+            }
             className="relative z-10 w-full max-w-md bg-[#FAF9F6] text-[#211B18] h-full flex flex-col shadow-2xl border-l border-[#211B18]/10"
           >
             <div className="px-6 py-5 border-b border-[#211B18]/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <ShoppingBag className="w-4 h-4 text-[#765D4B]" />
-                <h2 className="font-serif text-xl font-semibold tracking-wide text-[#171310]">
+                <ShoppingBag className="w-4 h-4 text-[#765D4B]" aria-hidden="true" />
+                <h2 className="font-serif text-xl font-semibold tracking-wide text-[#171310] tabular-nums">
                   Shopping Bag ({count})
                 </h2>
               </div>
               <button
+                ref={closeBtnRef}
                 type="button"
                 onClick={closeDrawer}
                 aria-label="Close shopping bag"
-                className="p-2 rounded-full hover:bg-[#211B18]/8 transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-full hover:bg-[#211B18]/8 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
+            {statusMessage && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="px-6 py-2.5 bg-[#F5F1EA] border-b border-[#211B18]/10 text-xs font-medium text-[#765D4B]"
+              >
+                {statusMessage}
+              </div>
+            )}
+
             <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
               {items.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-4">
                   <div className="w-14 h-14 rounded-full bg-[#F5F1EA] flex items-center justify-center text-[#765D4B]">
-                    <ShoppingBag className="w-6 h-6" />
+                    <ShoppingBag className="w-6 h-6" aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
                     <p className="font-serif text-xl text-[#171310]">Your bag is empty</p>
@@ -84,7 +113,7 @@ export const CartDrawer: React.FC = () => {
                   <Link
                     to="/collections"
                     onClick={closeDrawer}
-                    className="px-5 py-2.5 rounded-full bg-[#211B18] text-[#FAF9F6] text-xs font-medium tracking-wider hover:bg-[#171310] transition-colors"
+                    className="px-5 py-2.5 rounded-full bg-[#211B18] text-[#FAF9F6] text-xs font-medium tracking-wider hover:bg-[#171310] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
                   >
                     Browse Collections
                   </Link>
@@ -104,7 +133,7 @@ export const CartDrawer: React.FC = () => {
                       <Link
                         to={`/product/${item.slug}`}
                         onClick={closeDrawer}
-                        className="w-20 h-24 rounded-xl bg-[#F5F1EA] border border-[#211B18]/8 overflow-hidden shrink-0"
+                        className="w-20 h-24 rounded-xl bg-[#F5F1EA] border border-[#211B18]/8 overflow-hidden shrink-0 focus-visible:outline-2 focus-visible:outline-[#211B18]"
                       >
                         <ProductImage
                           src={thumbnailSrc}
@@ -125,7 +154,7 @@ export const CartDrawer: React.FC = () => {
                             <Link
                               to={`/product/${item.slug}`}
                               onClick={closeDrawer}
-                              className="font-medium text-sm text-[#171310] hover:underline truncate"
+                              className="font-medium text-sm text-[#171310] hover:underline truncate focus-visible:outline-2 focus-visible:outline-[#211B18]"
                             >
                               {item.name}
                             </Link>
@@ -138,6 +167,7 @@ export const CartDrawer: React.FC = () => {
                             <span aria-hidden="true">·</span>
                             <span className="inline-flex items-center gap-1.5">
                               <span
+                                aria-hidden="true"
                                 className="w-2.5 h-2.5 rounded-full border border-[#211B18]/20"
                                 style={{ backgroundColor: item.colorHex }}
                               />
@@ -151,19 +181,33 @@ export const CartDrawer: React.FC = () => {
                             <button
                               type="button"
                               aria-label={`Decrease quantity of ${item.name}`}
-                              onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                              className="p-1.5 hover:text-[#171310] text-[#211B18]/70 cursor-pointer"
+                              onClick={() => {
+                                const nextQty = item.quantity - 1;
+                                updateQuantity(item.id, nextQty);
+                                setStatusMessage(
+                                  nextQty <= 0
+                                    ? `Removed ${item.name} from bag.`
+                                    : `Updated ${item.name} quantity to ${nextQty}.`
+                                );
+                              }}
+                              className="w-8 h-8 rounded-full flex items-center justify-center hover:text-[#171310] text-[#211B18]/75 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
-                            <span className="px-2.5 text-xs font-medium tabular-nums">
+                            <span className="px-2 text-xs font-medium tabular-nums">
                               {item.quantity}
                             </span>
                             <button
                               type="button"
                               aria-label={`Increase quantity of ${item.name}`}
-                              onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                              className="p-1.5 hover:text-[#171310] text-[#211B18]/70 cursor-pointer"
+                              onClick={() => {
+                                const nextQty = item.quantity + 1;
+                                updateQuantity(item.id, nextQty);
+                                setStatusMessage(
+                                  `Updated ${item.name} quantity to ${nextQty}.`
+                                );
+                              }}
+                              className="w-8 h-8 rounded-full flex items-center justify-center hover:text-[#171310] text-[#211B18]/75 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
@@ -172,8 +216,11 @@ export const CartDrawer: React.FC = () => {
                           <button
                             type="button"
                             aria-label={`Remove ${item.name}`}
-                            onClick={() => removeItem(item.id)}
-                            className="p-1.5 text-[#211B18]/45 hover:text-[#171310] transition-colors cursor-pointer"
+                            onClick={() => {
+                              removeItem(item.id);
+                              setStatusMessage(`Removed ${item.name} from bag.`);
+                            }}
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-[#211B18]/50 hover:text-[#171310] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -193,23 +240,23 @@ export const CartDrawer: React.FC = () => {
                     {formatPrice(subtotal)}
                   </span>
                 </div>
-                <p className="text-xs text-[#211B18]/60">
-                  Complimentary atelier garment bag &amp; shipping calculated at checkout.
+                <p className="text-xs text-[#211B18]/65">
+                  Demo shopping bag — shipping, taxes, and payment are not charged.
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                   <Link
                     to="/cart"
                     onClick={closeDrawer}
-                    className="py-3 px-4 rounded-full border border-[#211B18]/25 text-center text-xs font-medium tracking-wider text-[#171310] hover:bg-[#211B18]/5 transition-colors"
+                    className="py-3 px-4 rounded-full border border-[#211B18]/25 text-center text-xs font-medium tracking-wider text-[#171310] hover:bg-[#211B18]/5 transition-colors focus-visible:outline-2 focus-visible:outline-[#211B18]"
                   >
                     View Bag
                   </Link>
                   <Link
                     to="/checkout"
                     onClick={closeDrawer}
-                    className="py-3 px-4 rounded-full bg-[#211B18] text-center text-xs font-medium tracking-wider text-[#FAF9F6] hover:bg-[#171310] transition-colors"
+                    className="py-3 px-4 rounded-full bg-[#211B18] text-center text-xs font-medium tracking-wider text-[#FAF9F6] hover:bg-[#171310] transition-colors focus-visible:outline-2 focus-visible:outline-[#211B18]"
                   >
-                    Checkout
+                    Demo Checkout
                   </Link>
                 </div>
               </div>

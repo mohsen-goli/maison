@@ -1,8 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Heart, Ruler, Sparkles, User, X } from 'lucide-react';
 import { PRODUCTS } from '../../data/products';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { formatPrice } from '../../lib/utils';
 import { useWishlistStore } from '../../store/wishlist-store';
 import type { GarmentSize } from '../../types/product';
@@ -24,15 +26,16 @@ export const ToolPanelsDrawer: React.FC<ToolPanelsDrawerProps> = ({
   const preferredSize = useWishlistStore((s) => s.preferredSize);
   const setPreferredSize = useWishlistStore((s) => s.setPreferredSize);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && activePanel !== 'none') {
-        setActivePanel('none');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activePanel, setActivePanel]);
+  const reducedMotion = useReducedMotion();
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useDialogA11y({
+    isOpen: activePanel !== 'none',
+    onClose: () => setActivePanel('none'),
+    containerRef: drawerRef,
+    initialFocusRef: closeBtnRef,
+  });
 
   const savedProducts = PRODUCTS.filter((p) => wishlistIds.includes(p.id));
 
@@ -41,40 +44,47 @@ export const ToolPanelsDrawer: React.FC<ToolPanelsDrawerProps> = ({
       {activePanel !== 'none' && (
         <div className="fixed inset-0 z-50 flex justify-start">
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={reducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            exit={reducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0.01 : 0.2 }}
             onClick={() => setActivePanel('none')}
             className="fixed inset-0 bg-[#171310]/55 backdrop-blur-xs"
           />
 
           <motion.aside
+            ref={drawerRef}
             role="dialog"
             aria-modal="true"
             aria-label={activePanel === 'favorites' ? 'Saved Favorites' : 'Client Profile'}
-            initial={{ x: '-100%' }}
+            tabIndex={-1}
+            initial={reducedMotion ? false : { x: '-100%' }}
             animate={{ x: 0 }}
-            exit={{ x: '-100%' }}
-            transition={{ type: 'spring', stiffness: 360, damping: 36 }}
+            exit={reducedMotion ? undefined : { x: '-100%' }}
+            transition={
+              reducedMotion
+                ? { duration: 0.01 }
+                : { type: 'spring', stiffness: 360, damping: 36 }
+            }
             className="relative z-10 w-full max-w-sm bg-[#FAF9F6] text-[#211B18] h-full flex flex-col shadow-2xl border-r border-[#211B18]/10"
           >
             <div className="px-6 py-5 border-b border-[#211B18]/10 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 {activePanel === 'favorites' ? (
-                  <Heart className="w-4 h-4 text-[#765D4B]" />
+                  <Heart className="w-4 h-4 text-[#765D4B]" aria-hidden="true" />
                 ) : (
-                  <User className="w-4 h-4 text-[#765D4B]" />
+                  <User className="w-4 h-4 text-[#765D4B]" aria-hidden="true" />
                 )}
                 <h2 className="font-serif text-xl font-semibold text-[#171310]">
                   {activePanel === 'favorites' ? 'Saved Pieces' : 'Atelier Profile'}
                 </h2>
               </div>
               <button
+                ref={closeBtnRef}
                 type="button"
                 onClick={() => setActivePanel('none')}
                 aria-label="Close panel"
-                className="p-2 rounded-full hover:bg-[#211B18]/8 transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-full hover:bg-[#211B18]/8 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
               >
                 <X className="w-4 h-4" />
               </button>

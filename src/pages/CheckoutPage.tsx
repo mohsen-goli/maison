@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, FileText, Info } from 'lucide-react';
 import { Footer } from '../components/layout/Footer';
 import { Header } from '../components/layout/Header';
 import { ProductImage } from '../components/products/ProductImage';
@@ -22,6 +22,28 @@ const INITIAL_FORM: CheckoutFormData = {
   notes: '',
 };
 
+const DELIVERY_PREFERENCES: Array<{
+  id: CheckoutFormData['shippingMethod'];
+  label: string;
+  meta: string;
+}> = [
+  {
+    id: 'standard',
+    label: 'Standard Courier',
+    meta: 'Demo preference · No fee',
+  },
+  {
+    id: 'express',
+    label: 'Express Air',
+    meta: 'Demo preference · No fee',
+  },
+  {
+    id: 'atelier',
+    label: 'White-Glove Atelier',
+    meta: 'Demo preference · No fee',
+  },
+];
+
 export const CheckoutPage: React.FC = () => {
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
@@ -29,25 +51,17 @@ export const CheckoutPage: React.FC = () => {
 
   const [form, setForm] = useState<CheckoutFormData>(INITIAL_FORM);
   const [errors, setErrors] = useState<CheckoutErrors>({});
-  const [confirmedOrder, setConfirmedOrder] = useState<{
-    orderNumber: string;
+  const [demoPreview, setDemoPreview] = useState<{
+    previewId: string;
     customerName: string;
     email: string;
-    total: number;
+    subtotal: number;
     itemCount: number;
+    deliveryPreference: string;
     notes?: string;
   } | null>(null);
 
   const subtotal = selectCartSubtotal(items);
-  const shippingCost =
-    form.shippingMethod === 'atelier'
-      ? 35
-      : form.shippingMethod === 'express'
-        ? 22
-        : subtotal >= 250 || subtotal === 0
-          ? 0
-          : 18;
-  const total = subtotal + shippingCost;
 
   const updateField = <K extends keyof CheckoutFormData>(
     key: K,
@@ -64,58 +78,76 @@ export const CheckoutPage: React.FC = () => {
     const validation = validateCheckoutForm(form);
     if (Object.keys(validation).length > 0) {
       setErrors(validation);
+      const firstErrorField = Object.keys(validation)[0];
+      if (firstErrorField) {
+        const el = document.getElementById(firstErrorField);
+        el?.focus();
+      }
       return;
     }
 
-    const orderNumber = `MSN-${Math.floor(100000 + Math.random() * 900000)}`;
+    const previewId = `DEMO-${Math.floor(100000 + Math.random() * 900000)}`;
     const totalCount = items.reduce((acc, i) => acc + i.quantity, 0);
-    setConfirmedOrder({
-      orderNumber,
+    const chosenMethod =
+      DELIVERY_PREFERENCES.find((d) => d.id === form.shippingMethod)?.label ??
+      'Standard Courier';
+
+    setDemoPreview({
+      previewId,
       customerName: form.fullName.trim(),
       email: form.email.trim(),
-      total,
+      subtotal,
       itemCount: totalCount,
+      deliveryPreference: chosenMethod,
       notes: form.notes.trim() || undefined,
     });
-    setLastOrderNumber(orderNumber);
+    setLastOrderNumber(previewId);
     clearCart();
   };
 
-  if (confirmedOrder) {
+  if (demoPreview) {
     return (
       <div className="min-h-screen flex flex-col bg-[#F5F1EA] text-[#211B18]">
         <Header mode="editorial" />
         <main className="flex-1 max-w-2xl w-full mx-auto px-6 py-16 md:py-24">
-          <div className="p-8 md:p-12 rounded-3xl bg-[#FAF9F6] border border-[#211B18]/10 text-center space-y-6">
+          <div className="p-8 md:p-12 rounded-3xl bg-[#FAF9F6] border border-[#211B18]/12 text-center space-y-6">
             <div className="w-14 h-14 rounded-full bg-[#211B18] text-[#FAF9F6] mx-auto flex items-center justify-center">
-              <CheckCircle2 className="w-7 h-7" />
+              <CheckCircle2 className="w-7 h-7" aria-hidden="true" />
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <p className="text-xs uppercase tracking-[0.2em] text-[#765D4B]">
-                Atelier Demo Confirmation
+                Interactive Demo Preview · {demoPreview.previewId}
               </p>
               <h1 className="font-serif text-3xl md:text-4xl font-medium text-[#171310]">
-                Order #{confirmedOrder.orderNumber} Confirmed
+                Demo Checkout Preview Complete
               </h1>
-              <p className="text-sm text-[#211B18]/70 max-w-md mx-auto">
-                Thank you, {confirmedOrder.customerName}. Your demo reservation for{' '}
-                {confirmedOrder.itemCount}{' '}
-                {confirmedOrder.itemCount === 1 ? 'piece' : 'pieces'} has been
-                logged for {confirmedOrder.email}. No real payment was charged.
+              <p className="text-sm text-[#211B18]/75 max-w-md mx-auto leading-relaxed">
+                This simulated preview for {demoPreview.customerName} ({demoPreview.email})
+                covers {demoPreview.itemCount}{' '}
+                {demoPreview.itemCount === 1 ? 'piece' : 'pieces'}. No real order was
+                submitted, no inventory was reserved, and no payment was processed.
               </p>
             </div>
 
-            <div className="py-5 px-6 rounded-2xl bg-[#F5F1EA] border border-[#211B18]/8 space-y-2 text-sm">
+            <div className="py-5 px-6 rounded-2xl bg-[#F5F1EA] border border-[#211B18]/8 space-y-2.5 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-[#211B18]/70">Reservation Total</span>
+                <span className="text-[#211B18]/70">Merchandise Subtotal</span>
                 <span className="font-semibold text-base tabular-nums text-[#171310]">
-                  {formatPrice(confirmedOrder.total)}
+                  {formatPrice(demoPreview.subtotal)}
                 </span>
               </div>
-              {confirmedOrder.notes && (
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[#211B18]/65">Delivery Preference</span>
+                <span className="text-[#171310]">{demoPreview.deliveryPreference}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[#211B18]/65">Payment Charged</span>
+                <span className="text-[#765D4B] font-medium">$0 (Demo Only)</span>
+              </div>
+              {demoPreview.notes && (
                 <p className="text-xs text-[#211B18]/65 text-left pt-2 border-t border-[#211B18]/8">
-                  Note: {confirmedOrder.notes}
+                  Note: {demoPreview.notes}
                 </p>
               )}
             </div>
@@ -145,23 +177,40 @@ export const CheckoutPage: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-[#F5F1EA] text-[#211B18]">
       <Header mode="editorial" />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 md:px-10 py-12 md:py-16">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 md:px-10 py-10 md:py-16">
         <div className="pb-8 border-b border-[#211B18]/10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2">
             <p className="text-xs uppercase tracking-[0.2em] text-[#765D4B]">
-              Atelier Order Dispatch
+              Interactive Storefront Preview
             </p>
             <h1 className="font-serif text-4xl font-medium text-[#171310]">
-              Checkout
+              Demo Checkout
             </h1>
           </div>
           <Link
             to="/cart"
-            className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-[#765D4B] hover:text-[#171310]"
+            className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-[#765D4B] hover:text-[#171310] focus-visible:outline-2 focus-visible:outline-[#211B18]"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Bag
           </Link>
+        </div>
+
+        {/* Clear Demo Experience Banner */}
+        <div
+          role="note"
+          aria-label="Demo Checkout Notice"
+          className="mt-8 p-4 sm:p-5 rounded-2xl bg-[#FAF9F6] border border-[#211B18]/15 flex items-start gap-3 text-xs text-[#211B18]/80"
+        >
+          <Info className="w-4 h-4 text-[#765D4B] shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="leading-relaxed">
+            <strong className="font-semibold text-[#171310]">
+              Demo Experience Only:
+            </strong>{' '}
+            This checkout interface demonstrates client form validation and summary
+            presentation. No payment details are collected, no shipping or tax charges
+            are calculated, no inventory is reserved, and no real order is submitted.
+          </p>
         </div>
 
         {items.length === 0 ? (
@@ -180,13 +229,13 @@ export const CheckoutPage: React.FC = () => {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-10 items-start"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-8 items-start"
           >
-            {/* Customer & Shipping Form */}
+            {/* Customer & Delivery Preference Form */}
             <div className="lg:col-span-7 space-y-8">
               <section className="p-6 md:p-8 rounded-2xl bg-[#FAF9F6] border border-[#211B18]/10 space-y-5">
                 <h2 className="font-serif text-2xl font-medium text-[#171310]">
-                  Client Details
+                  Client Details (Demo Input)
                 </h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -228,7 +277,7 @@ export const CheckoutPage: React.FC = () => {
                       aria-invalid={Boolean(errors.email)}
                       aria-describedby={errors.email ? 'email-error' : undefined}
                       onChange={(e) => updateField('email', e.target.value)}
-                      placeholder="client@maison.atelier"
+                      placeholder="client@example.com"
                       className="w-full h-11 px-4 rounded-xl bg-[#F5F1EA] border border-[#211B18]/15 text-sm focus:outline-none focus:border-[#211B18]"
                     />
                     {errors.email && (
@@ -266,7 +315,7 @@ export const CheckoutPage: React.FC = () => {
 
               <section className="p-6 md:p-8 rounded-2xl bg-[#FAF9F6] border border-[#211B18]/10 space-y-5">
                 <h2 className="font-serif text-2xl font-medium text-[#171310]">
-                  Shipping Destination
+                  Delivery Address (Demo Input)
                 </h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -383,64 +432,51 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Delivery Tier */}
-                <div className="pt-2 space-y-2.5">
-                  <p className="text-xs font-medium text-[#211B18]/80">
-                    Dispatch Method
-                  </p>
+                {/* Delivery Preference (No fabricated fees) */}
+                <fieldset className="pt-2 space-y-2.5">
+                  <legend className="text-xs font-medium text-[#211B18]/80">
+                    Delivery Preference (Demo Only)
+                  </legend>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {[
-                      {
-                        id: 'standard' as const,
-                        label: 'Standard Courier',
-                        meta: subtotal >= 250 ? 'Complimentary' : '$18 · 3–5 days',
-                      },
-                      {
-                        id: 'express' as const,
-                        label: 'Express Air',
-                        meta: '$22 · 1–2 days',
-                      },
-                      {
-                        id: 'atelier' as const,
-                        label: 'White-Glove Atelier',
-                        meta: '$35 · Garment box',
-                      },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => updateField('shippingMethod', opt.id)}
-                        className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
-                          form.shippingMethod === opt.id
-                            ? 'border-[#211B18] bg-[#F5F1EA]'
-                            : 'border-[#211B18]/12 hover:border-[#211B18]/35'
-                        }`}
-                      >
-                        <p className="text-xs font-semibold text-[#171310]">
-                          {opt.label}
-                        </p>
-                        <p className="text-[11px] text-[#765D4B] mt-0.5 tabular-nums">
-                          {opt.meta}
-                        </p>
-                      </button>
-                    ))}
+                    {DELIVERY_PREFERENCES.map((opt) => {
+                      const active = form.shippingMethod === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => updateField('shippingMethod', opt.id)}
+                          className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18] ${
+                            active
+                              ? 'border-[#211B18] bg-[#F5F1EA]'
+                              : 'border-[#211B18]/12 hover:border-[#211B18]/35'
+                          }`}
+                        >
+                          <p className="text-xs font-semibold text-[#171310]">
+                            {opt.label}
+                          </p>
+                          <p className="text-[11px] text-[#765D4B] mt-0.5">
+                            {opt.meta}
+                          </p>
+                        </button>
+                      );
+                    })}
                   </div>
-                </div>
+                </fieldset>
               </section>
-
-              <div className="p-5 rounded-2xl bg-[#FAF9F6] border border-[#211B18]/10 flex items-start gap-3 text-xs text-[#211B18]/75">
-                <ShieldCheck className="w-4 h-4 text-[#765D4B] shrink-0 mt-0.5" />
-                <p className="leading-relaxed">
-                  This is an interactive MAISON demo checkout. No card details are requested or processed; submitting reserves your selection and generates an order confirmation receipt.
-                </p>
-              </div>
             </div>
 
             {/* Order Summary Sidebar */}
             <aside className="lg:col-span-5 p-6 md:p-8 rounded-2xl bg-[#FAF9F6] border border-[#211B18]/10 space-y-6 lg:sticky lg:top-28">
-              <h2 className="font-serif text-2xl font-medium text-[#171310]">
-                Order Summary
-              </h2>
+              <div className="space-y-1">
+                <p className="text-[11px] uppercase tracking-[0.16em] text-[#765D4B]">
+                  Demo Summary
+                </p>
+                <h2 className="font-serif text-2xl font-medium text-[#171310]">
+                  Selection Summary
+                </h2>
+              </div>
 
               <div className="space-y-4 max-h-[320px] overflow-y-auto pr-1">
                 {items.map((item) => {
@@ -468,7 +504,7 @@ export const CheckoutPage: React.FC = () => {
                         <p className="text-sm font-medium text-[#171310] truncate">
                           {item.name}
                         </p>
-                        <p className="text-xs text-[#211B18]/60">
+                        <p className="text-xs text-[#211B18]/65">
                           Size {item.size} · {item.colorName} × {item.quantity}
                         </p>
                       </div>
@@ -486,15 +522,17 @@ export const CheckoutPage: React.FC = () => {
                   <span className="tabular-nums">{formatPrice(subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#211B18]/70">Dispatch</span>
-                  <span className="tabular-nums">
-                    {shippingCost === 0 ? 'Complimentary' : formatPrice(shippingCost)}
+                  <span className="text-[#211B18]/70">Shipping &amp; Taxes</span>
+                  <span className="text-xs text-[#765D4B]">
+                    Not calculated (Demo)
                   </span>
                 </div>
                 <div className="pt-3 border-t border-[#211B18]/10 flex justify-between items-baseline">
-                  <span className="font-semibold text-[#171310]">Total</span>
+                  <span className="font-semibold text-[#171310]">
+                    Demo Subtotal
+                  </span>
                   <span className="text-xl font-semibold tabular-nums text-[#171310]">
-                    {formatPrice(total)}
+                    {formatPrice(subtotal)}
                   </span>
                 </div>
               </div>
@@ -503,8 +541,8 @@ export const CheckoutPage: React.FC = () => {
                 type="submit"
                 className="w-full h-12 rounded-full bg-[#211B18] text-[#FAF9F6] hover:bg-[#171310] text-xs font-semibold tracking-wider inline-flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
               >
-                <Lock className="w-3.5 h-3.5" />
-                <span>Confirm Demo Order · {formatPrice(total)}</span>
+                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Generate Demo Receipt · {formatPrice(subtotal)}</span>
               </button>
             </aside>
           </form>

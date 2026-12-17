@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Heart, ShoppingBag, Sparkles } from 'lucide-react';
+import { getColorFamilyIdForVariantName } from '../../lib/catalog-filters';
 import { formatPrice } from '../../lib/utils';
 import { useCartStore } from '../../store/cart-store';
 import { useWishlistStore } from '../../store/wishlist-store';
@@ -9,12 +10,29 @@ import { ProductImage } from './ProductImage';
 
 interface ProductCardProps {
   product: Product;
+  activeColorFamilies?: string[];
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
+export const ProductCard: React.FC<ProductCardProps> = memo(({
+  product,
+  activeColorFamilies,
+}) => {
   const [selectedColor, setSelectedColor] = useState(product.variants[0]);
   const [justAdded, setJustAdded] = useState(false);
   const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!activeColorFamilies || activeColorFamilies.length === 0) return;
+    const currentMatches = activeColorFamilies.includes(
+      getColorFamilyIdForVariantName(selectedColor.name)
+    );
+    if (!currentMatches) {
+      const matched = product.variants.find((v) =>
+        activeColorFamilies.includes(getColorFamilyIdForVariantName(v.name))
+      );
+      if (matched) setSelectedColor(matched);
+    }
+  }, [activeColorFamilies, product.variants, selectedColor.name]);
 
   useEffect(() => {
     return () => {
@@ -62,12 +80,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
   return (
     <article className="group flex flex-col">
-      {/* Visual Frame: Always renders actual product photography immediately on load */}
+      {/* Visual Frame: Always renders actual product photography or clean studio artwork */}
       <div className="relative aspect-[3/4] rounded-2xl bg-[#FAF9F6] border border-[#211B18]/8 overflow-hidden transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-[0_18px_40px_rgba(33,27,24,0.10)]">
         <Link
           to={`/product/${product.slug}`}
           aria-label={`View ${product.name}`}
-          className="block w-full h-full relative overflow-hidden"
+          className="block w-full h-full relative overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#211B18] rounded-2xl"
         >
           <div className="w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.035]">
             <ProductImage
@@ -206,4 +224,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       </div>
     </article>
   );
-};
+});
+
+ProductCard.displayName = 'ProductCard';
+
