@@ -18,9 +18,11 @@ import {
 import { Footer } from '../components/layout/Footer';
 import { Header } from '../components/layout/Header';
 import { ProductCard } from '../components/products/ProductCard';
+import { SeoHead } from '../components/seo/SeoHead';
 import { PRODUCTS } from '../data/products';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { getCollectionsSeo, getSiteOrigin } from '../lib/seo';
 import {
   CATALOG_FACETS,
   type CatalogFilterState,
@@ -521,8 +523,21 @@ export const CollectionsPage: React.FC = () => {
     return chips;
   }, [commitFilters, filters, handleCategoryChange]);
 
+  const collectionsSeo = useMemo(
+    () =>
+      getCollectionsSeo(
+        {
+          category: filters.category,
+          hasFilterParams: serializedParams.length > 0,
+        },
+        getSiteOrigin()
+      ),
+    [filters.category, serializedParams]
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F1EA] text-[#211B18]">
+      <SeoHead metadata={collectionsSeo} />
       <Header mode="editorial" />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 md:px-10 py-10 md:py-16">
@@ -758,11 +773,12 @@ export const CollectionsPage: React.FC = () => {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-7 gap-y-12">
-                {filteredProducts.map((product) => (
+                {filteredProducts.map((product, idx) => (
                   <ProductCard
                     key={product.id}
                     product={product}
                     activeColorFamilies={filters.colorFamilies}
+                    priority={idx < 3}
                   />
                 ))}
               </div>

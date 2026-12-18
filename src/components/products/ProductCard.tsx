@@ -11,11 +11,13 @@ import { ProductImage } from './ProductImage';
 interface ProductCardProps {
   product: Product;
   activeColorFamilies?: string[];
+  priority?: boolean;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = memo(({
   product,
   activeColorFamilies,
+  priority = false,
 }) => {
   const [selectedColor, setSelectedColor] = useState(product.variants[0]);
   const [justAdded, setJustAdded] = useState(false);
@@ -100,7 +102,8 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
               position={selectedColor.imagePosition ?? product.imagePosition}
               scale={selectedColor.imageScale ?? product.imageScale}
               origin={selectedColor.imageOrigin ?? product.imageOrigin}
-              loading="lazy"
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : undefined}
               sizes="(max-width: 639px) 92vw, (max-width: 1023px) 46vw, 31vw"
               className="w-full h-full object-cover"
             />

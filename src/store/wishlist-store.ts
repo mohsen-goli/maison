@@ -57,6 +57,7 @@ export const useWishlistStore = create<WishlistState>()(
     {
       name: 'maison-wishlist-storage',
       storage: createJSONStorage(() => safeStorage),
+      skipHydration: true,
       partialize: (state) => ({
         ids: state.ids,
         preferredSize: state.preferredSize,

@@ -118,6 +118,7 @@ export const useCartStore = create<CartState>()(
     {
       name: 'maison-cart-storage',
       storage: createJSONStorage(() => safeStorage),
+      skipHydration: true,
       partialize: (state) => ({
         items: state.items,
         lastOrderNumber: state.lastOrderNumber,

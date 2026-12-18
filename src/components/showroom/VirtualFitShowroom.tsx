@@ -70,6 +70,12 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
   const setSlotSize = useOutfitStore((s) => s.setSlotSize);
   const syncFromProduct = useOutfitStore((s) => s.syncFromProduct);
 
+  const [isClientMounted, setIsClientMounted] = useState(false);
+
+  useEffect(() => {
+    setIsClientMounted(true);
+  }, []);
+
   // Per-category circular ring card indices across all 5 categories
   const [cardIndexByCategory, setCardIndexByCategory] = useState<
     Record<ShowroomCategory, number>
@@ -420,7 +426,7 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
           sizes="100vw"
           width={1376}
           height={768}
-          alt="MAISON architectural showroom interior"
+          alt=""
           referrerPolicy="no-referrer"
           decoding="async"
           className="w-full h-full object-cover object-center blur-[2px] brightness-[0.88] contrast-[1.03]"
@@ -437,15 +443,17 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
         }}
       />
 
-      {/* Layer 2B: Dynamically Imported 3D Ambient Spatial Stage with Error Boundary Fallback */}
-      <WebGLErrorBoundary fallback={null}>
-        <Suspense fallback={null}>
-          <ShowroomWebGLStage
-            activeIndex={activeCardIndex}
-            reducedMotion={reducedMotion}
-          />
-        </Suspense>
-      </WebGLErrorBoundary>
+      {/* Layer 2B: Dynamically Imported 3D Ambient Spatial Stage (Client-only mount for clean SSR hydration) */}
+      {isClientMounted && (
+        <WebGLErrorBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <ShowroomWebGLStage
+              activeIndex={activeCardIndex}
+              reducedMotion={reducedMotion}
+            />
+          </Suspense>
+        </WebGLErrorBoundary>
+      )}
 
       {/* Layer 3: Oversized Architectural MAISON Backdrop Typography */}
       <div

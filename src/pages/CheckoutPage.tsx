@@ -4,7 +4,9 @@ import { ArrowLeft, CheckCircle2, FileText, Info } from 'lucide-react';
 import { Footer } from '../components/layout/Footer';
 import { Header } from '../components/layout/Header';
 import { ProductImage } from '../components/products/ProductImage';
+import { SeoHead } from '../components/seo/SeoHead';
 import { getProductVariant, PRODUCTS } from '../data/products';
+import { getCheckoutSeo } from '../lib/seo';
 import { formatPrice } from '../lib/utils';
 import { type CheckoutErrors, validateCheckoutForm } from '../lib/validation';
 import { selectCartSubtotal, useCartStore } from '../store/cart-store';
@@ -108,6 +110,7 @@ export const CheckoutPage: React.FC = () => {
   if (demoPreview) {
     return (
       <div className="min-h-screen flex flex-col bg-[#F5F1EA] text-[#211B18]">
+        <SeoHead metadata={getCheckoutSeo()} />
         <Header mode="editorial" />
         <main className="flex-1 max-w-2xl w-full mx-auto px-6 py-16 md:py-24">
           <div className="p-8 md:p-12 rounded-3xl bg-[#FAF9F6] border border-[#211B18]/12 text-center space-y-6">
@@ -175,6 +178,7 @@ export const CheckoutPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F1EA] text-[#211B18]">
+      <SeoHead metadata={getCheckoutSeo()} />
       <Header mode="editorial" />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 md:px-10 py-10 md:py-16">

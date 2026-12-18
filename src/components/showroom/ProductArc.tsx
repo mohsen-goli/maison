@@ -50,9 +50,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
   const totalCards = cards.length; // 8 or 10
 
   const [isDragging, setIsDragging] = useState(false);
-  const [viewportWidth, setViewportWidth] = useState<number>(() =>
-    typeof window !== 'undefined' ? window.innerWidth : 1440
-  );
+  const [viewportWidth, setViewportWidth] = useState<number>(1440);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cardElsRef = useRef<Array<HTMLButtonElement | null>>([]);
@@ -274,6 +272,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
       setViewportWidth(window.innerWidth);
       startLoop();
     };
+    onResize();
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
   }, [startLoop]);

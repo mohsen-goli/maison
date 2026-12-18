@@ -6,7 +6,9 @@ import { ASSET_MANIFEST, getResponsiveSrcSet } from '../data/assets';
 import { PRODUCTS } from '../data/products';
 import { Footer } from '../components/layout/Footer';
 import { ProductCard } from '../components/products/ProductCard';
+import { SeoHead } from '../components/seo/SeoHead';
 import { VirtualFitShowroom } from '../components/showroom/VirtualFitShowroom';
+import { getHomeSeo, getSiteOrigin } from '../lib/seo';
 
 export const HomePage: React.FC = () => {
   const editorialRef = useRef<HTMLDivElement | null>(null);
@@ -17,8 +19,11 @@ export const HomePage: React.FC = () => {
     editorialRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const seo = getHomeSeo(getSiteOrigin());
+
   return (
     <div className="min-h-screen bg-[#F5F1EA] text-[#211B18]">
+      <SeoHead metadata={seo} />
       {/* Primary 100svh VirtualFit Spatial Showroom */}
       <VirtualFitShowroom onExploreClick={scrollToEditorial} />
 

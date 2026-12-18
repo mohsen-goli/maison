@@ -4,11 +4,16 @@ import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { Footer } from '../components/layout/Footer';
 import { Header } from '../components/layout/Header';
+import { SeoHead } from '../components/seo/SeoHead';
 import { ASSET_MANIFEST, getResponsiveSrcSet } from '../data/assets';
+import { getSiteOrigin, getStorySeo } from '../lib/seo';
 
 export const StoryPage: React.FC = () => {
+  const storySeo = getStorySeo(getSiteOrigin());
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F1EA] text-[#211B18]">
+      <SeoHead metadata={storySeo} />
       <Header mode="editorial" />
 
       <main className="flex-1">

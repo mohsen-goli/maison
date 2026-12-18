@@ -17,13 +17,16 @@ import { Header } from '../components/layout/Header';
 import { ProductCard } from '../components/products/ProductCard';
 import { ProductImage } from '../components/products/ProductImage';
 import { SizeGuideModal } from '../components/products/SizeGuideModal';
+import { SeoHead } from '../components/seo/SeoHead';
 import { ColorSelector } from '../components/ui/ColorSelector';
 import { SizeSelector } from '../components/ui/SizeSelector';
 import { getProductBySlug, getRelatedProducts } from '../data/products';
+import { getProductSeo, getSiteOrigin } from '../lib/seo';
 import { formatPrice } from '../lib/utils';
 import { useCartStore } from '../store/cart-store';
 import { useWishlistStore } from '../store/wishlist-store';
 import type { GarmentSize, Product } from '../types/product';
+import { NotFoundPage } from './NotFoundPage';
 
 const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
   const preferredSize = useWishlistStore((s) => s.preferredSize);
@@ -106,14 +109,46 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
 
   return (
     <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 md:px-10 py-8 sm:py-10 md:py-16">
-      <div className="mb-6 sm:mb-8">
+      <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <Link
           to="/collections"
-          className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-[#765D4B] hover:text-[#171310] transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#211B18] rounded-sm"
+          className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-[#765D4B] hover:text-[#171310] transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#211B18] rounded-sm w-fit"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           Back to Collections
         </Link>
+
+        <nav aria-label="Breadcrumb" className="text-xs text-[#211B18]/65">
+          <ol className="flex flex-wrap items-center gap-1.5">
+            <li>
+              <Link to="/" className="hover:text-[#171310] transition-colors">
+                Home
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li>
+              <Link
+                to="/collections"
+                className="hover:text-[#171310] transition-colors"
+              >
+                Collections
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li>
+              <Link
+                to={`/collections?category=${encodeURIComponent(product.category)}`}
+                className="hover:text-[#171310] transition-colors"
+              >
+                {product.category}
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="text-[#171310] font-medium truncate max-w-[200px]">
+              {product.name}
+            </li>
+          </ol>
+        </nav>
       </div>
 
       {/* Sticky Gallery Left + Contiguous Purchase Module Right */}
@@ -151,6 +186,7 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
                   ? (selectedColor.imageOrigin ?? product.imageOrigin)
                   : undefined
               }
+              loading="eager"
               fetchPriority="high"
               sizes="(max-width: 1023px) 94vw, 55vw"
               className="w-full h-full object-cover"
@@ -535,28 +571,14 @@ export const ProductDetailPage: React.FC = () => {
   }, [slug]);
 
   if (!product) {
-    return (
-      <div className="min-h-screen flex flex-col bg-[#F5F1EA] text-[#211B18]">
-        <Header mode="editorial" />
-        <main className="flex-1 max-w-3xl mx-auto px-6 py-24 text-center space-y-5">
-          <h1 className="font-serif text-4xl text-[#171310]">Garment Not Found</h1>
-          <p className="text-sm text-[#211B18]/70">
-            The requested piece is no longer in the active seasonal archive.
-          </p>
-          <Link
-            to="/collections"
-            className="inline-block px-6 py-3 rounded-full bg-[#211B18] text-[#FAF9F6] text-xs font-medium tracking-wider"
-          >
-            Return to Collections
-          </Link>
-        </main>
-        <Footer />
-      </div>
-    );
+    return <NotFoundPage isProductNotFound />;
   }
+
+  const productSeo = getProductSeo(product, getSiteOrigin());
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F1EA] text-[#211B18]">
+      <SeoHead metadata={productSeo} />
       <Header mode="editorial" />
       <ProductDetailBody key={product.id} product={product} />
       <Footer />

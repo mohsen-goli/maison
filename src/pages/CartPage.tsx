@@ -4,7 +4,9 @@ import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Footer } from '../components/layout/Footer';
 import { Header } from '../components/layout/Header';
 import { ProductImage } from '../components/products/ProductImage';
+import { SeoHead } from '../components/seo/SeoHead';
 import { getProductVariant, PRODUCTS } from '../data/products';
+import { getCartSeo } from '../lib/seo';
 import { formatPrice } from '../lib/utils';
 import {
   selectCartCount,
@@ -31,6 +33,7 @@ export const CartPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F1EA] text-[#211B18]">
+      <SeoHead metadata={getCartSeo()} />
       <Header mode="editorial" />
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 md:px-10 py-10 md:py-16">
