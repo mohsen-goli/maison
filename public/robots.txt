@@ -3,4 +3,4 @@ Allow: /
 Disallow: /cart
 Disallow: /checkout
 
-Sitemap: https://maison.vercel.app/sitemap.xml
+Sitemap: https://maison-five-zeta.vercel.app/sitemap.xml

@@ -2,8 +2,10 @@ import { ASSET_MANIFEST } from '../data/assets';
 import { PRODUCTS } from '../data/products';
 import type { Product } from '../types/product';
 
-export const DEFAULT_SITE_URL = 'https://maison.vercel.app';
+export const DEFAULT_SITE_URL = 'https://maison-five-zeta.vercel.app';
 export const SITE_NAME = 'MAISON';
+
+const REJECTED_HOSTNAMES = new Set(['maison.vercel.app', 'www.maison.vercel.app']);
 
 export interface SeoMetadata {
   title: string;
@@ -20,14 +22,24 @@ export interface SeoMetadata {
 export function getSiteOrigin(): string {
   const envUrl = import.meta.env?.VITE_SITE_URL;
   if (typeof envUrl === 'string' && envUrl.trim()) {
-    return envUrl.trim().replace(/\/+$/, '');
+    try {
+      const parsed = new URL(envUrl.trim());
+      if (
+        parsed.protocol === 'https:' &&
+        !REJECTED_HOSTNAMES.has(parsed.hostname.toLowerCase())
+      ) {
+        return parsed.origin;
+      }
+    } catch {
+      // Ignore malformed VITE_SITE_URL and fall back to confirmed production domain
+    }
   }
   return DEFAULT_SITE_URL;
 }
 
 export function toAbsoluteUrl(
   pathOrUrl: string | undefined,
-  origin = DEFAULT_SITE_URL
+  origin = getSiteOrigin()
 ): string | undefined {
   if (!pathOrUrl || !pathOrUrl.trim()) return undefined;
   if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
@@ -44,7 +56,7 @@ function truncateAtWord(text: string, maxLen: number): string {
   return `${lastSpace > 40 ? sliced.slice(0, lastSpace) : sliced}…`;
 }
 
-export function getHomeSeo(origin = DEFAULT_SITE_URL): SeoMetadata {
+export function getHomeSeo(origin = getSiteOrigin()): SeoMetadata {
   const base = origin.replace(/\/+$/, '');
   const canonical = `${base}/`;
   const title = 'MAISON — Luxury Menswear & VirtualFit Spatial Showroom';
@@ -88,7 +100,7 @@ export interface CollectionsSeoOptions {
 
 export function getCollectionsSeo(
   options: CollectionsSeoOptions = {},
-  origin = DEFAULT_SITE_URL
+  origin = getSiteOrigin()
 ): SeoMetadata {
   const base = origin.replace(/\/+$/, '');
   const canonical = `${base}/collections`;
@@ -149,7 +161,7 @@ export function getCollectionsSeo(
 
 export function getProductSeo(
   product: Product,
-  origin = DEFAULT_SITE_URL
+  origin = getSiteOrigin()
 ): SeoMetadata {
   const base = origin.replace(/\/+$/, '');
   const canonical = `${base}/product/${product.slug}`;
@@ -244,7 +256,7 @@ export function getProductSeo(
   };
 }
 
-export function getStorySeo(origin = DEFAULT_SITE_URL): SeoMetadata {
+export function getStorySeo(origin = getSiteOrigin()): SeoMetadata {
   const base = origin.replace(/\/+$/, '');
   const canonical = `${base}/story`;
   const title = 'Our Story — Textile Provenance & Craft | MAISON';

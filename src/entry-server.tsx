@@ -3,7 +3,7 @@ import { StaticRouter } from 'react-router-dom';
 import { AppRoutes } from './App';
 import { SsrSeoProvider, type SsrSeoCollector } from './components/seo/SeoHead';
 import { PRODUCTS } from './data/products';
-import { DEFAULT_SITE_URL, type SeoMetadata } from './lib/seo';
+import { getSiteOrigin, type SeoMetadata } from './lib/seo';
 
 export interface PrerenderResult {
   html: string;
@@ -29,7 +29,7 @@ export function getPrerenderRoutes() {
   }));
 
   return {
-    siteUrl: DEFAULT_SITE_URL,
+    siteUrl: getSiteOrigin(),
     productSlugs,
     indexablePaths: [
       '/',
