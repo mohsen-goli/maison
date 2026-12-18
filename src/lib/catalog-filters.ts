@@ -105,7 +105,7 @@ export const CATALOG_FACETS = (() => {
   const collections = Array.from(
     new Set(PRODUCTS.map((p) => p.collection))
   ) as ProductCollectionName[];
-  const sizesOrder: GarmentSize[] = ['S', 'M', 'L', 'XL', '40', '41', '42', '43', '44'];
+  const sizesOrder: GarmentSize[] = ['S', 'M', 'L', 'XL', 'One Size', '40', '41', '42', '43', '44'];
   const existingSizes = new Set(PRODUCTS.flatMap((p) => p.availableSizes));
   const sizes = sizesOrder.filter((sz) => existingSizes.has(sz));
 

@@ -82,7 +82,7 @@ export const CartDrawer: React.FC = () => {
                 type="button"
                 onClick={closeDrawer}
                 aria-label="Close shopping bag"
-                className="w-9 h-9 rounded-full hover:bg-[#211B18]/8 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
+                className="w-11 h-11 rounded-full hover:bg-[#211B18]/8 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -190,11 +190,11 @@ export const CartDrawer: React.FC = () => {
                                     : `Updated ${item.name} quantity to ${nextQty}.`
                                 );
                               }}
-                              className="w-8 h-8 rounded-full flex items-center justify-center hover:text-[#171310] text-[#211B18]/75 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
+                              className="w-11 h-11 rounded-full flex items-center justify-center hover:text-[#171310] text-[#211B18]/75 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
                             >
-                              <Minus className="w-3 h-3" />
+                              <Minus className="w-3.5 h-3.5" />
                             </button>
-                            <span className="px-2 text-xs font-medium tabular-nums">
+                            <span className="px-1.5 text-xs font-medium tabular-nums">
                               {item.quantity}
                             </span>
                             <button
@@ -207,9 +207,9 @@ export const CartDrawer: React.FC = () => {
                                   `Updated ${item.name} quantity to ${nextQty}.`
                                 );
                               }}
-                              className="w-8 h-8 rounded-full flex items-center justify-center hover:text-[#171310] text-[#211B18]/75 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
+                              className="w-11 h-11 rounded-full flex items-center justify-center hover:text-[#171310] text-[#211B18]/75 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
                             >
-                              <Plus className="w-3 h-3" />
+                              <Plus className="w-3.5 h-3.5" />
                             </button>
                           </div>
 
@@ -220,9 +220,9 @@ export const CartDrawer: React.FC = () => {
                               removeItem(item.id);
                               setStatusMessage(`Removed ${item.name} from bag.`);
                             }}
-                            className="w-8 h-8 rounded-full flex items-center justify-center text-[#211B18]/50 hover:text-[#171310] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
+                            className="w-11 h-11 rounded-full flex items-center justify-center text-[#211B18]/55 hover:text-[#171310] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>

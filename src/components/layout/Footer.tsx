@@ -54,12 +54,12 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/checkout" className="hover:text-white transition-colors">
-                  Atelier Checkout
+                  Demo Checkout
                 </Link>
               </li>
               <li>
                 <span className="text-[#F5F1EA]/55">
-                  Complimentary tailoring &amp; express dispatch
+                  Interactive portfolio showcase · No live dispatch
                 </span>
               </li>
             </ul>

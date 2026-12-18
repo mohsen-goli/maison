@@ -20,13 +20,65 @@ import { SizeGuideModal } from '../components/products/SizeGuideModal';
 import { SeoHead } from '../components/seo/SeoHead';
 import { ColorSelector } from '../components/ui/ColorSelector';
 import { SizeSelector } from '../components/ui/SizeSelector';
+import { ASSET_MANIFEST } from '../data/assets';
 import { getProductBySlug, getRelatedProducts } from '../data/products';
 import { getProductSeo, getSiteOrigin } from '../lib/seo';
 import { formatPrice } from '../lib/utils';
 import { useCartStore } from '../store/cart-store';
 import { useWishlistStore } from '../store/wishlist-store';
-import type { GarmentSize, Product } from '../types/product';
+import type { GarmentSize, Product, ProductColorVariant } from '../types/product';
 import { NotFoundPage } from './NotFoundPage';
+
+interface GalleryImageMeta {
+  alt: string;
+  thumbnailAlt: string;
+  position?: string;
+  scale?: number;
+  origin?: string;
+}
+
+function getGalleryImageMeta(
+  src: string,
+  idx: number,
+  product: Product,
+  selectedColor: ProductColorVariant,
+  isStudioArtworkOnly: boolean,
+  isRepresentativePreview: boolean,
+  photographedVariant?: ProductColorVariant
+): GalleryImageMeta {
+  if (src === ASSET_MANIFEST.showroom.architecturalInterior) {
+    return {
+      alt: 'MAISON Milanese travertine atelier showroom interior',
+      thumbnailAlt: 'MAISON atelier showroom interior thumbnail',
+      position: '50% 50%',
+      scale: 1,
+      origin: undefined,
+    };
+  }
+
+  if (idx === 0) {
+    return {
+      alt: isStudioArtworkOnly
+        ? `${product.name} in ${selectedColor.name} studio architectural illustration`
+        : isRepresentativePreview && photographedVariant
+          ? `${product.name} in ${selectedColor.name} (representative studio preview shown in ${photographedVariant.name})`
+          : `${product.name} in ${selectedColor.name} view 1`,
+      thumbnailAlt: `${product.name} in ${selectedColor.name} thumbnail 1`,
+      position: selectedColor.imagePosition ?? product.imagePosition,
+      scale: selectedColor.imageScale ?? product.imageScale,
+      origin: selectedColor.imageOrigin ?? product.imageOrigin,
+    };
+  }
+
+  const hasFocalCrop = Boolean(product.imageScale && product.imageScale !== 1);
+  return {
+    alt: `${product.name} in ${selectedColor.name} studio view ${idx + 1}`,
+    thumbnailAlt: `${product.name} studio thumbnail ${idx + 1}`,
+    position: hasFocalCrop ? (product.imagePosition ?? '50% 10%') : '50% 18%',
+    scale: hasFocalCrop ? product.imageScale : 1,
+    origin: hasFocalCrop ? product.imageOrigin : undefined,
+  };
+}
 
 const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
   const preferredSize = useWishlistStore((s) => s.preferredSize);
@@ -155,83 +207,79 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 items-start">
         {/* Gallery */}
         <div
-          className="lg:col-span-7 space-y-4 lg:sticky lg:top-28"
+          className="lg:col-span-7 space-y-4 lg:sticky lg:top-28 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#211B18]"
           aria-label={`${product.name} image gallery`}
+          tabIndex={gallery.length > 1 ? 0 : undefined}
           onKeyDown={handleGalleryKeyDown}
         >
-          <div className="aspect-[4/4.6] rounded-2xl bg-[#FAF9F6] border border-[#211B18]/10 overflow-hidden relative flex items-center justify-center">
-            <ProductImage
-              src={activeGalleryImage}
-              alt={
-                isStudioArtworkOnly
-                  ? `${product.name} in ${selectedColor.name} studio architectural illustration`
-                  : isRepresentativePreview && photographedVariant
-                    ? `${product.name} in ${selectedColor.name} (representative studio preview shown in ${photographedVariant.name})`
-                    : `${product.name} in ${selectedColor.name} view ${safeImageIdx + 1}`
-              }
-              silhouette={product.silhouette}
-              colorHex={selectedColor.hex}
-              position={
-                safeImageIdx === 0
-                  ? (selectedColor.imagePosition ?? product.imagePosition)
-                  : '50% 45%'
-              }
-              scale={
-                safeImageIdx === 0
-                  ? (selectedColor.imageScale ?? product.imageScale)
-                  : 1
-              }
-              origin={
-                safeImageIdx === 0
-                  ? (selectedColor.imageOrigin ?? product.imageOrigin)
-                  : undefined
-              }
-              loading="eager"
-              fetchPriority="high"
-              sizes="(max-width: 1023px) 94vw, 55vw"
-              className="w-full h-full object-cover"
-            />
+          {(() => {
+            const heroMeta = getGalleryImageMeta(
+              activeGalleryImage,
+              safeImageIdx,
+              product,
+              selectedColor,
+              isStudioArtworkOnly,
+              isRepresentativePreview,
+              photographedVariant
+            );
+            return (
+              <div className="aspect-[4/4.6] rounded-2xl bg-[#FAF9F6] border border-[#211B18]/10 overflow-hidden relative flex items-center justify-center">
+                <ProductImage
+                  src={activeGalleryImage}
+                  alt={heroMeta.alt}
+                  silhouette={product.silhouette}
+                  colorHex={selectedColor.hex}
+                  position={heroMeta.position}
+                  scale={heroMeta.scale}
+                  origin={heroMeta.origin}
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(max-width: 1023px) 94vw, 55vw"
+                  className="w-full h-full object-cover"
+                />
 
-            {isStudioArtworkOnly && (
-              <div className="pointer-events-none absolute bottom-3.5 left-3.5 right-3.5 sm:right-auto max-w-full px-3 py-1.5 rounded-full bg-[#FAF9F6]/94 border border-[#211B18]/12 text-[11px] font-medium text-[#211B18]/85 shadow-xs truncate">
-                Atelier architectural illustration · Studio photo pending
+                {isStudioArtworkOnly && (
+                  <div className="pointer-events-none absolute bottom-3.5 left-3.5 right-3.5 sm:right-auto max-w-full px-3 py-1.5 rounded-full bg-[#FAF9F6]/94 border border-[#211B18]/12 text-[11px] font-medium text-[#211B18]/85 shadow-xs truncate">
+                    Atelier architectural illustration · Studio photo pending
+                  </div>
+                )}
+
+                {isRepresentativePreview && (
+                  <div className="pointer-events-none absolute bottom-3.5 left-3.5 right-3.5 sm:right-auto max-w-full px-3 py-1.5 rounded-full bg-[#FAF9F6]/94 border border-[#211B18]/12 text-[11px] font-medium text-[#211B18]/85 shadow-xs truncate">
+                    Representative studio preview
+                    {photographedVariant ? ` · Shown in ${photographedVariant.name}` : ''}
+                  </div>
+                )}
+
+                {gallery.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleStepImage(-1)}
+                      aria-label="Previous gallery image"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#FAF9F6]/90 border border-[#211B18]/15 text-[#171310] flex items-center justify-center hover:bg-white transition-colors shadow-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStepImage(1)}
+                      aria-label="Next gallery image"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#FAF9F6]/90 border border-[#211B18]/15 text-[#171310] flex items-center justify-center hover:bg-white transition-colors shadow-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <span
+                      aria-live="polite"
+                      className="absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full bg-[#FAF9F6]/90 border border-[#211B18]/12 text-[11px] font-medium tabular-nums text-[#171310]"
+                    >
+                      {safeImageIdx + 1} / {gallery.length}
+                    </span>
+                  </>
+                )}
               </div>
-            )}
-
-            {isRepresentativePreview && (
-              <div className="pointer-events-none absolute bottom-3.5 left-3.5 right-3.5 sm:right-auto max-w-full px-3 py-1.5 rounded-full bg-[#FAF9F6]/94 border border-[#211B18]/12 text-[11px] font-medium text-[#211B18]/85 shadow-xs truncate">
-                Representative studio preview
-                {photographedVariant ? ` · Shown in ${photographedVariant.name}` : ''}
-              </div>
-            )}
-
-            {gallery.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => handleStepImage(-1)}
-                  aria-label="Previous gallery image"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#FAF9F6]/90 border border-[#211B18]/15 text-[#171310] flex items-center justify-center hover:bg-white transition-colors shadow-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleStepImage(1)}
-                  aria-label="Next gallery image"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#FAF9F6]/90 border border-[#211B18]/15 text-[#171310] flex items-center justify-center hover:bg-white transition-colors shadow-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                <span
-                  aria-live="polite"
-                  className="absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full bg-[#FAF9F6]/90 border border-[#211B18]/12 text-[11px] font-medium tabular-nums text-[#171310]"
-                >
-                  {safeImageIdx + 1} / {gallery.length}
-                </span>
-              </>
-            )}
-          </div>
+            );
+          })()}
 
           {/* Gallery Thumbnail Navigation */}
           {gallery.length > 1 && (
@@ -242,6 +290,15 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
             >
               {gallery.map((imgSrc, idx) => {
                 const active = safeImageIdx === idx;
+                const thumbMeta = getGalleryImageMeta(
+                  imgSrc,
+                  idx,
+                  product,
+                  selectedColor,
+                  !imgSrc,
+                  idx === 0 && !selectedColor.hasVerifiedModelImage && Boolean(imgSrc),
+                  photographedVariant
+                );
                 return (
                   <button
                     key={`${imgSrc}-${idx}`}
@@ -257,24 +314,12 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
                   >
                     <ProductImage
                       src={imgSrc}
-                      alt={`${product.name} thumbnail ${idx + 1}`}
+                      alt={thumbMeta.thumbnailAlt}
                       silhouette={product.silhouette}
                       colorHex={selectedColor.hex}
-                      position={
-                        idx === 0
-                          ? (selectedColor.imagePosition ?? product.imagePosition)
-                          : '50% 45%'
-                      }
-                      scale={
-                        idx === 0
-                          ? (selectedColor.imageScale ?? product.imageScale)
-                          : 1
-                      }
-                      origin={
-                        idx === 0
-                          ? (selectedColor.imageOrigin ?? product.imageOrigin)
-                          : undefined
-                      }
+                      position={thumbMeta.position}
+                      scale={thumbMeta.scale}
+                      origin={thumbMeta.origin}
                       loading="lazy"
                       sizes="96px"
                       className="w-full h-full object-cover"
@@ -367,7 +412,7 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
               <button
                 type="button"
                 onClick={() => setSizeGuideOpen(true)}
-                className="inline-flex items-center gap-1.5 py-1.5 px-2.5 -mr-2.5 rounded-full text-xs font-medium text-[#765D4B] hover:text-[#171310] hover:bg-[#211B18]/6 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 -mr-3 rounded-full text-xs font-medium text-[#765D4B] hover:text-[#171310] hover:bg-[#211B18]/6 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
               >
                 <Ruler className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="underline underline-offset-4">Size Guide</span>
@@ -386,7 +431,7 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
           <div className="space-y-3 pt-1">
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3">
               <div
-                className="inline-flex items-center h-12 rounded-full border border-[#211B18]/18 bg-[#FAF9F6] px-1 shrink-0"
+                className="inline-flex items-center h-12 rounded-full border border-[#211B18]/18 bg-[#FAF9F6] px-0.5 shrink-0"
                 role="group"
                 aria-label="Quantity"
               >
@@ -395,13 +440,13 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   disabled={quantity <= 1}
                   aria-label="Decrease quantity"
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#211B18]/80 hover:text-[#171310] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-[#211B18]/80 hover:text-[#171310] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
                 <span
                   aria-live="polite"
-                  className="w-7 text-center text-xs font-semibold tabular-nums text-[#171310]"
+                  className="w-6 text-center text-xs font-semibold tabular-nums text-[#171310]"
                 >
                   {quantity}
                 </span>
@@ -410,7 +455,7 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
                   onClick={() => setQuantity((q) => Math.min(10, q + 1))}
                   disabled={quantity >= 10}
                   aria-label="Increase quantity"
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#211B18]/80 hover:text-[#171310] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-[#211B18]/80 hover:text-[#171310] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>

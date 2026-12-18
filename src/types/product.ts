@@ -21,6 +21,7 @@ export type GarmentSize =
   | 'M'
   | 'L'
   | 'XL'
+  | 'One Size'
   | '40'
   | '41'
   | '42'

@@ -256,9 +256,8 @@ export const PRODUCTS: Product[] = [
         id: 'ringer-ecru-mocha',
         name: 'Ecru / Mocha',
         hex: '#E4DACB',
-        modelImage: ASSET_MANIFEST.models.whiteTee,
         productImage: ASSET_MANIFEST.models.whiteTee,
-        hasVerifiedModelImage: true,
+        hasVerifiedModelImage: false,
       },
       {
         id: 'ringer-stone-noir',
@@ -271,9 +270,8 @@ export const PRODUCTS: Product[] = [
         id: 'ringer-noir-cream',
         name: 'Noir / Cream',
         hex: '#1F1B18',
-        modelImage: ASSET_MANIFEST.models.espressoTeeSneakers,
         productImage: ASSET_MANIFEST.models.espressoTeeSneakers,
-        hasVerifiedModelImage: true,
+        hasVerifiedModelImage: false,
       },
     ]),
     galleryImages: [
@@ -1296,7 +1294,7 @@ export const PRODUCTS: Product[] = [
       },
     ]),
     galleryImages: [],
-    availableSizes: ['S', 'M', 'L', 'XL'],
+    availableSizes: ['One Size'],
     stockStatus: 'In Stock',
     material: 'Mazzucchelli Cellulose Acetate · UV400 Mineral Lenses',
     careNote: 'Clean only with microfiber pouch and pure water.',
@@ -1343,7 +1341,7 @@ export const PRODUCTS: Product[] = [
       },
     ]),
     galleryImages: [],
-    availableSizes: ['S', 'M', 'L', 'XL'],
+    availableSizes: ['One Size'],
     stockStatus: 'Limited Run',
     material: '100% Full-Grain Tuscan Calfskin · Brushed Brass Hardware',
     careNote: 'Store stuffed with acid-free tissue inside cotton dust bag.',
@@ -1440,12 +1438,38 @@ export function getProductBySlug(slug: string): Product | undefined {
   return PRODUCTS.find((p) => p.slug === slug);
 }
 
+const CATEGORY_AFFINITY: Record<GarmentCategory, GarmentCategory[]> = {
+  'T-Shirts': ['Trousers', 'Jackets', 'Footwear', 'Sweatshirts', 'Accessories'],
+  Shirts: ['Trousers', 'Jackets', 'Footwear', 'Coats', 'Accessories'],
+  Sweatshirts: ['Hoodies', 'Trousers', 'T-Shirts', 'Footwear', 'Jackets'],
+  Hoodies: ['Sweatshirts', 'Trousers', 'T-Shirts', 'Footwear', 'Jackets'],
+  Jackets: ['Trousers', 'Shirts', 'T-Shirts', 'Footwear', 'Coats'],
+  Coats: ['Jackets', 'Trousers', 'Shirts', 'Footwear', 'Accessories'],
+  Trousers: ['Shirts', 'Jackets', 'Footwear', 'T-Shirts', 'Coats'],
+  Footwear: ['Trousers', 'Jackets', 'Shirts', 'Accessories', 'Coats'],
+  Accessories: ['Trousers', 'Jackets', 'Footwear', 'Shirts', 'T-Shirts'],
+};
+
 export function getRelatedProducts(product: Product, count = 3): Product[] {
-  const sameCategory = PRODUCTS.filter(
-    (p) => p.id !== product.id && p.category === product.category
-  );
-  const others = PRODUCTS.filter(
-    (p) => p.id !== product.id && p.category !== product.category
-  );
-  return [...sameCategory, ...others].slice(0, count);
+  const seen = new Set<string>([product.id]);
+  const result: Product[] = [];
+
+  const pushMatches = (candidates: Product[]) => {
+    for (const item of candidates) {
+      if (result.length >= count) return;
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        result.push(item);
+      }
+    }
+  };
+
+  pushMatches(PRODUCTS.filter((p) => p.category === product.category));
+
+  for (const affinityCat of CATEGORY_AFFINITY[product.category] ?? []) {
+    pushMatches(PRODUCTS.filter((p) => p.category === affinityCat));
+  }
+
+  pushMatches(PRODUCTS);
+  return result.slice(0, count);
 }

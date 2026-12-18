@@ -22,6 +22,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
   const [selectedColor, setSelectedColor] = useState(product.variants[0]);
   const [justAdded, setJustAdded] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const swatchRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     if (!activeColorFamilies || activeColorFamilies.length === 0) return;
@@ -128,7 +129,8 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
           type="button"
           onClick={() => toggleWishlist(product.id)}
           aria-label={isSaved ? `Remove ${product.name} from favorites` : `Save ${product.name} to favorites`}
-          className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-[#FAF9F6]/90 border border-[#211B18]/10 flex items-center justify-center text-[#211B18] hover:bg-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
+          aria-pressed={isSaved}
+          className="absolute top-3 right-3 w-11 h-11 rounded-full bg-[#FAF9F6]/90 border border-[#211B18]/10 flex items-center justify-center text-[#211B18] hover:bg-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
         >
           <Heart className={`w-4 h-4 ${isSaved ? 'fill-[#211B18]' : ''}`} />
         </button>
@@ -191,22 +193,44 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
 
         <div className="flex items-center justify-between gap-2 pt-0.5">
           <div
-            className="flex items-center gap-0.5 -ml-1"
+            className="flex items-center gap-0 -ml-2"
             role="radiogroup"
             aria-label={`${product.name} colors`}
           >
-            {product.variants.map((variant) => {
+            {product.variants.map((variant, idx) => {
               const active = variant.id === selectedColor.id;
               return (
                 <button
                   key={variant.id}
+                  ref={(el) => {
+                    swatchRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="radio"
                   aria-checked={active}
+                  tabIndex={active ? 0 : -1}
                   aria-label={`Select ${variant.name} for ${product.name}`}
                   title={variant.name}
                   onClick={() => setSelectedColor(variant)}
-                  className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#211B18]"
+                  onKeyDown={(e) => {
+                    const variants = product.variants;
+                    if (variants.length <= 1) return;
+                    let nextIdx: number | null = null;
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                      nextIdx = (idx + 1) % variants.length;
+                    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                      nextIdx = (idx - 1 + variants.length) % variants.length;
+                    } else if (e.key === 'Home') {
+                      nextIdx = 0;
+                    } else if (e.key === 'End') {
+                      nextIdx = variants.length - 1;
+                    }
+                    if (nextIdx === null) return;
+                    e.preventDefault();
+                    setSelectedColor(variants[nextIdx]);
+                    swatchRefs.current[nextIdx]?.focus();
+                  }}
+                  className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#211B18]"
                 >
                   <span
                     className={`w-3.5 h-3.5 rounded-full transition-transform ${

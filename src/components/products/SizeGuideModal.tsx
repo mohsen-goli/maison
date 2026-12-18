@@ -80,7 +80,7 @@ function getMeasurementTemplate(product: Product): PlaceholderMeasurementConfig 
         columns: ['Dimensions (H × W × D)', 'Compliance'],
         hasMeasuredData: true,
         verifiedRows: [
-          { size: 'Standard', values: ['42 cm × 36 cm × 15 cm', 'Cabin carry-on compliant'] },
+          { size: 'One Size', values: ['42 cm × 36 cm × 15 cm', 'Cabin carry-on compliant'] },
         ],
       };
     }
@@ -90,14 +90,14 @@ function getMeasurementTemplate(product: Product): PlaceholderMeasurementConfig 
         columns: ['Lens Width', 'Temple Fit'],
         hasMeasuredData: true,
         verifiedRows: [
-          { size: 'Standard', values: ['51 mm', 'Balanced mid-wide temple'] },
+          { size: 'One Size', values: ['51 mm', 'Balanced mid-wide temple'] },
         ],
       };
     }
   }
 
   return {
-    heading: 'Garment Measurements Template (Pending Atelier Specs)',
+    heading: 'Garment Sizing & Fit Scope',
     columns: ['Size', 'Chest (cm)', 'Shoulder (cm)', 'Length (cm)'],
     hasMeasuredData: false,
   };
@@ -173,7 +173,7 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close size guide"
-                className="w-10 h-10 rounded-full hover:bg-[#211B18]/8 flex items-center justify-center text-[#211B18] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#211B18]"
+                className="w-11 h-11 rounded-full hover:bg-[#211B18]/8 flex items-center justify-center text-[#211B18] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#211B18]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -208,7 +208,7 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
                         type="button"
                         aria-pressed={active}
                         onClick={() => onSelectSize(sz)}
-                        className={`min-w-[44px] h-10 px-3.5 rounded-full text-xs font-semibold tracking-wider transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18] ${
+                        className={`min-w-[44px] h-11 px-4 rounded-full text-xs font-semibold tracking-wider transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18] ${
                           active
                             ? 'bg-[#211B18] text-[#FAF9F6]'
                             : 'bg-[#F5F1EA] text-[#171310] hover:bg-[#211B18]/10 border border-[#211B18]/12'
@@ -221,97 +221,119 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
                 </div>
               </div>
 
-              {/* Measurements Table */}
+              {/* Measurements Table (verified specs only) or Atelier Specification Notice */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs uppercase tracking-[0.14em] text-[#765D4B] font-medium">
-                    {template.heading}
+                    {template.hasMeasuredData ? template.heading : 'Atelier Specification Reference'}
                   </h3>
                 </div>
 
-                {!template.hasMeasuredData && (
-                  <div className="p-3.5 rounded-xl bg-[#F5F1EA]/80 border border-[#211B18]/12 flex items-start gap-2.5 text-xs text-[#211B18]/80">
-                    <Info className="w-4 h-4 text-[#765D4B] shrink-0 mt-0.5" aria-hidden="true" />
-                    <p className="leading-relaxed">
-                      Detailed flat-garment centimeter measurements are not yet published
-                      for this piece in the catalog. The editable template below marks pending
-                      atelier specifications without fabricating numbers.
-                    </p>
+                {template.hasMeasuredData && template.verifiedRows ? (
+                  <div className="overflow-x-auto rounded-2xl border border-[#211B18]/12 bg-white/70">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-[#211B18]/10 bg-[#F5F1EA]/70 text-[#765D4B]">
+                          {product.accessorySlot === 'watch' ? (
+                            <>
+                              <th scope="col" className="py-3 px-4 font-semibold uppercase tracking-[0.1em] whitespace-nowrap">
+                                Wrist Size
+                              </th>
+                              {template.columns.map((col) => (
+                                <th
+                                  key={col}
+                                  scope="col"
+                                  className="py-3 px-4 font-semibold uppercase tracking-[0.1em] whitespace-nowrap"
+                                >
+                                  {col}
+                                </th>
+                              ))}
+                            </>
+                          ) : product.accessorySlot === 'bag' || product.accessorySlot === 'sunglasses' ? (
+                            <>
+                              <th scope="col" className="py-3 px-4 font-semibold uppercase tracking-[0.1em] whitespace-nowrap">
+                                Size
+                              </th>
+                              {template.columns.map((col) => (
+                                <th
+                                  key={col}
+                                  scope="col"
+                                  className="py-3 px-4 font-semibold uppercase tracking-[0.1em] whitespace-nowrap"
+                                >
+                                  {col}
+                                </th>
+                              ))}
+                            </>
+                          ) : (
+                            template.columns.map((col) => (
+                              <th
+                                key={col}
+                                scope="col"
+                                className="py-3 px-4 font-semibold uppercase tracking-[0.1em] whitespace-nowrap"
+                              >
+                                {col}
+                              </th>
+                            ))
+                          )}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#211B18]/8 tabular-nums">
+                        {template.verifiedRows.map((row) => {
+                          const isSelected =
+                            row.size === selectedSize ||
+                            (product.accessorySlot === 'watch' && row.size === 'S – XL');
+                          return (
+                            <tr
+                              key={row.size}
+                              className={
+                                isSelected ? 'bg-[#F5F1EA]/90 font-semibold' : ''
+                              }
+                            >
+                              <td className="py-3 px-4 text-[#171310] font-semibold whitespace-nowrap">
+                                {row.size}
+                              </td>
+                              {row.values.map((val, i) => (
+                                <td
+                                  key={`${row.size}-${i}`}
+                                  className="py-3 px-4 text-[#211B18]/80 whitespace-nowrap"
+                                >
+                                  {val}
+                                </td>
+                              ))}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-white/75 border border-[#211B18]/12 space-y-3 text-xs text-[#211B18]/80">
+                    <div className="flex items-start gap-2.5">
+                      <Info className="w-4 h-4 text-[#765D4B] shrink-0 mt-0.5" aria-hidden="true" />
+                      <p className="leading-relaxed">
+                        Detailed flat-garment centimeter charts are not published for this showcase piece. Use the confirmed atelier fit note above when selecting your size.
+                      </p>
+                    </div>
+                    <div className="pt-2.5 border-t border-[#211B18]/10 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.12em] text-[#765D4B]">
+                          Tracked Pattern Axes
+                        </p>
+                        <p className="mt-0.5 font-medium text-[#171310]">
+                          {template.columns.slice(1).join(' · ')}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] uppercase tracking-[0.12em] text-[#765D4B]">
+                          Selected Run
+                        </p>
+                        <p className="mt-0.5 font-medium text-[#171310] tabular-nums">
+                          Size {selectedSize} of {product.availableSizes.join(' / ')}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 )}
-
-                <div className="overflow-x-auto rounded-2xl border border-[#211B18]/12 bg-white/70">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="border-b border-[#211B18]/10 bg-[#F5F1EA]/70 text-[#765D4B]">
-                        {template.columns.map((col) => (
-                          <th
-                            key={col}
-                            scope="col"
-                            className="py-3 px-4 font-semibold uppercase tracking-[0.1em] whitespace-nowrap"
-                          >
-                            {col}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#211B18]/8 tabular-nums">
-                      {template.hasMeasuredData && template.verifiedRows
-                        ? template.verifiedRows.map((row) => {
-                            const isSelected = row.size === selectedSize;
-                            return (
-                              <tr
-                                key={row.size}
-                                className={
-                                  isSelected ? 'bg-[#F5F1EA]/90 font-semibold' : ''
-                                }
-                              >
-                                <td className="py-3 px-4 text-[#171310] font-semibold whitespace-nowrap">
-                                  {row.size}
-                                </td>
-                                {row.values.map((val, i) => (
-                                  <td
-                                    key={`${row.size}-${i}`}
-                                    className="py-3 px-4 text-[#211B18]/80 whitespace-nowrap"
-                                  >
-                                    {val}
-                                  </td>
-                                ))}
-                              </tr>
-                            );
-                          })
-                        : product.availableSizes.map((sz) => {
-                            const isSelected = sz === selectedSize;
-                            return (
-                              <tr
-                                key={sz}
-                                className={
-                                  isSelected ? 'bg-[#F5F1EA]/90' : ''
-                                }
-                              >
-                                <td className="py-3 px-4 font-semibold text-[#171310] whitespace-nowrap">
-                                  <button
-                                    type="button"
-                                    onClick={() => onSelectSize(sz)}
-                                    className="underline-offset-2 hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
-                                  >
-                                    {sz}
-                                  </button>
-                                </td>
-                                {template.columns.slice(1).map((col) => (
-                                  <td
-                                    key={`${sz}-${col}`}
-                                    className="py-3 px-4 text-[#211B18]/50 italic whitespace-nowrap"
-                                  >
-                                    Pending spec
-                                  </td>
-                                ))}
-                              </tr>
-                            );
-                          })}
-                    </tbody>
-                  </table>
-                </div>
               </div>
             </div>
 
@@ -320,7 +342,7 @@ export const SizeGuideModal: React.FC<SizeGuideModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2.5 rounded-full bg-[#211B18] text-[#FAF9F6] text-xs font-semibold tracking-wider hover:bg-[#171310] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
+                className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#211B18] text-[#FAF9F6] text-xs font-semibold tracking-wider hover:bg-[#171310] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18]"
               >
                 Done · Size {selectedSize}
               </button>
