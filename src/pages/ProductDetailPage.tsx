@@ -339,7 +339,7 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
               <span aria-hidden="true">·</span>
               <span>{product.category}</span>
               <span aria-hidden="true">·</span>
-              <span>{product.stockStatus}</span>
+              <span>Demo: {product.stockStatus}</span>
             </div>
 
             <h1 className="font-serif text-3xl md:text-4xl font-medium text-[#171310] leading-tight [text-wrap:balance]">
@@ -347,6 +347,10 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
             </h1>
 
             <p className="text-sm text-[#211B18]/70">{product.subtitle}</p>
+            <p className="text-xs text-[#765D4B] leading-relaxed">
+              Portfolio demo · Product details, prices and availability are illustrative.
+              No real purchases or personalized fitting are offered.
+            </p>
 
             <div className="flex items-baseline gap-3 pt-1 tabular-nums">
               <span className="text-2xl font-semibold text-[#171310]">

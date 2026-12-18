@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Menu, Search, ShoppingBag, X } from 'lucide-react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { isDialogActive } from '../../hooks/useDialogA11y';
 import { cn } from '../../lib/utils';
 import { selectCartCount, useCartStore } from '../../store/cart-store';
 import { SearchModal } from '../products/SearchModal';
@@ -69,13 +70,17 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
     const onGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setMobileMenuOpen(false);
-        setSearchOpen((prev) => !prev);
+        if (searchOpen) {
+          setSearchOpen(false);
+        } else if (!isDialogActive()) {
+          setMobileMenuOpen(false);
+          setSearchOpen(true);
+        }
       }
     };
     window.addEventListener('keydown', onGlobalKeyDown);
     return () => window.removeEventListener('keydown', onGlobalKeyDown);
-  }, []);
+  }, [searchOpen]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -172,7 +177,7 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setSearchOpen(true)}
+                onClick={() => { if (!isDialogActive()) setSearchOpen(true); }}
                 aria-label="Search collection"
                 className={cn(
                   'shrink-0 h-9 sm:h-10 w-9 sm:w-10 rounded-full inline-flex items-center justify-center text-white transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-white',
@@ -289,7 +294,7 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setSearchOpen(true)}
+              onClick={() => { if (!isDialogActive()) setSearchOpen(true); }}
               aria-label="Search collection"
               className="w-9 h-9 lg:w-auto lg:px-3.5 rounded-full border border-[#211B18]/18 bg-[#FAF9F6] text-[#171310] hover:border-[#211B18]/40 transition-colors inline-flex items-center justify-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
             >

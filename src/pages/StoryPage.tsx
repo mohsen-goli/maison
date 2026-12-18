@@ -23,6 +23,10 @@ export const StoryPage: React.FC = () => {
             <p className="text-xs uppercase tracking-[0.22em] text-[#765D4B]">
               Brand Manifesto · Est. Milan
             </p>
+            <p className="text-sm text-[#765D4B] leading-relaxed">
+              MAISON is a fictional portfolio concept. Its brand story, textile origins,
+              partnerships and services are illustrative, not real commercial claims.
+            </p>
             <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl font-medium text-[#171310] leading-[1.06] [text-wrap:balance]">
               Quiet architecture for the modern wardrobe.
             </h1>
@@ -96,8 +100,7 @@ export const StoryPage: React.FC = () => {
                 </h2>
                 <p className="text-sm leading-relaxed text-[#211B18]/75">
                   Our VirtualFit showroom lets clients preview proportions across
-                  consistent studio framing before commissioning pieces from the
-                  collection.
+                  consistent studio framing as part of this interactive concept; no commissioning service is offered.
                 </p>
               </div>
             </div>

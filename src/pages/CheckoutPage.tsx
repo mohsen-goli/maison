@@ -445,25 +445,29 @@ export const CheckoutPage: React.FC = () => {
                     {DELIVERY_PREFERENCES.map((opt) => {
                       const active = form.shippingMethod === opt.id;
                       return (
-                        <button
+                        <label
                           key={opt.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          onClick={() => updateField('shippingMethod', opt.id)}
-                          className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#211B18] ${
+                          className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#211B18] ${
                             active
                               ? 'border-[#211B18] bg-[#F5F1EA]'
                               : 'border-[#211B18]/12 hover:border-[#211B18]/35'
                           }`}
                         >
-                          <p className="text-xs font-semibold text-[#171310]">
+                          <input
+                            type="radio"
+                            name="shippingMethod"
+                            value={opt.id}
+                            checked={active}
+                            onChange={() => updateField('shippingMethod', opt.id)}
+                            className="sr-only"
+                          />
+                          <span className="block text-xs font-semibold text-[#171310]">
                             {opt.label}
-                          </p>
-                          <p className="text-[11px] text-[#765D4B] mt-0.5">
+                          </span>
+                          <span className="block text-[11px] text-[#765D4B] mt-0.5">
                             {opt.meta}
-                          </p>
-                        </button>
+                          </span>
+                        </label>
                       );
                     })}
                   </div>

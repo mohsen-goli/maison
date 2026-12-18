@@ -159,7 +159,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
       <div className="pt-4 space-y-1.5">
         <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.14em] text-[#765D4B]">
           <span>
-            {product.category} <span aria-hidden="true">·</span> {product.stockStatus}
+            {product.category} <span aria-hidden="true">·</span> Demo: {product.stockStatus}
           </span>
           {typeof product.showroomOrder === 'number' && (
             <Link
