@@ -61,7 +61,7 @@ export function getHomeSeo(origin = getSiteOrigin()): SeoMetadata {
   const canonical = `${base}/`;
   const title = 'MAISON — Luxury Menswear & VirtualFit Spatial Showroom';
   const description =
-    "Explore contemporary luxury menswear crafted from Supima cotton, Normandy linen, and virgin wool in MAISON's interactive VirtualFit spatial showroom.";
+    "Explore MAISON, a fictional menswear portfolio concept with an interactive, image-based VirtualFit spatial showroom.";
   const ogImage = toAbsoluteUrl(ASSET_MANIFEST.models.whiteTeeSneakers, base);
 
   return {
@@ -80,7 +80,7 @@ export function getHomeSeo(origin = getSiteOrigin()): SeoMetadata {
         name: SITE_NAME,
         url: canonical,
         description:
-          'Contemporary luxury menswear atelier focused on enduring proportions, traceable European textiles, and calm architectural tailoring.',
+          'Fictional menswear portfolio concept exploring architectural tailoring and an interactive spatial showroom.',
       },
       {
         '@context': 'https://schema.org',
@@ -112,8 +112,8 @@ export function getCollectionsSeo(
     : 'Collections — Ready-to-Wear & Tailoring | MAISON';
 
   const description = category
-    ? `Explore MAISON ${category.toLowerCase()} crafted from traceable European fabrics with architectural silhouettes and studio lookbook views.`
-    : `Browse all ${PRODUCTS.length} MAISON menswear pieces across tailoring, outerwear, knitwear, trousers, Italian footwear, and leather accessories.`;
+    ? `Explore illustrative MAISON ${category.toLowerCase()} in a fictional menswear portfolio concept.`
+    : `Browse ${PRODUCTS.length} illustrative menswear pieces in the MAISON portfolio storefront demo.`;
 
   const ogImage = toAbsoluteUrl(ASSET_MANIFEST.models.camelJacketTailored, base);
 
@@ -171,7 +171,7 @@ export function getProductSeo(
     rawTitle.length <= 64 ? rawTitle : `${product.name} | MAISON`;
 
   const description = truncateAtWord(
-    `${product.subtitle}. ${product.description}`,
+    `Portfolio demo product. ${product.subtitle}. ${product.description}`,
     158
   );
 
@@ -199,7 +199,7 @@ export function getProductSeo(
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    description: product.description,
+    description: `Illustrative portfolio demo product. ${product.description}`,
     sku: product.id.toUpperCase(),
     category: product.category,
     material: product.material,
@@ -261,7 +261,7 @@ export function getStorySeo(origin = getSiteOrigin()): SeoMetadata {
   const canonical = `${base}/story`;
   const title = 'Our Story — Textile Provenance & Craft | MAISON';
   const description =
-    "Discover MAISON's architectural menswear philosophy, traceable mills in Biella, Como, and northern Portugal, and the VirtualFit spatial showroom.";
+    "Explore MAISON, a fictional menswear portfolio concept with an illustrative brand story and an image-based VirtualFit spatial showroom.";
   const ogImage = toAbsoluteUrl(ASSET_MANIFEST.showroom.architecturalInterior, base);
 
   return {

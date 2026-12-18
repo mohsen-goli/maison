@@ -20,7 +20,7 @@ import { Header } from '../components/layout/Header';
 import { ProductCard } from '../components/products/ProductCard';
 import { SeoHead } from '../components/seo/SeoHead';
 import { PRODUCTS } from '../data/products';
-import { useDialogA11y } from '../hooks/useDialogA11y';
+import { isDialogActive, useDialogA11y } from '../hooks/useDialogA11y';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { getCollectionsSeo, getSiteOrigin } from '../lib/seo';
 import {
@@ -373,6 +373,7 @@ export const CollectionsPage: React.FC = () => {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const restoreDesktopFocusRef = useRef(false);
   const drawerRef = useRef<HTMLElement | null>(null);
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
@@ -383,6 +384,33 @@ export const CollectionsPage: React.FC = () => {
     onClose: () => setMobileFiltersOpen(false),
     containerRef: drawerRef,
   });
+
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    // Match Tailwind's lg breakpoint, where the mobile drawer is hidden.
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) {
+        restoreDesktopFocusRef.current = true;
+        setMobileFiltersOpen(false);
+      }
+    };
+    closeOnDesktop();
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, [mobileFiltersOpen]);
+
+  useEffect(() => {
+    if (mobileFiltersOpen || !restoreDesktopFocusRef.current) return;
+    restoreDesktopFocusRef.current = false;
+    const frame = window.requestAnimationFrame(() => {
+      // The mobile trigger is hidden on desktop; do not steal focus from a new dialog.
+      if (window.matchMedia('(min-width: 64rem)').matches && !isDialogActive()) {
+        searchInputRef.current?.focus();
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [mobileFiltersOpen]);
 
   // Sync state when URL search params change (e.g. Header links, browser back/forward)
   const serializedParams = searchParams.toString();
@@ -545,6 +573,9 @@ export const CollectionsPage: React.FC = () => {
         <div className="pb-8 border-b border-[#211B18]/10 space-y-4">
           <p className="text-xs uppercase tracking-[0.2em] text-[#765D4B]">
             Ready-to-Wear &amp; Tailoring
+          </p>
+          <p className="text-sm text-[#765D4B]">
+            Portfolio demo · Prices and availability are illustrative; no purchases can be made.
           </p>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <h1 className="font-serif text-4xl md:text-5xl font-medium text-[#171310] [text-wrap:balance]">

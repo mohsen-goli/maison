@@ -471,6 +471,9 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
 
       {/* Layer 4: Glass Navigation Controls */}
       <Header mode="glass" />
+      <p className="absolute top-16 sm:top-20 inset-x-4 z-20 text-center text-xs text-white pointer-events-none">
+        Interactive portfolio concept · No real purchases or live inventory
+      </p>
 
       {/* Layer 5 & 6: Full-Body Central Male Model + Layered Accessories + Flanking 3D Category Carousel */}
       <div className="relative z-10 w-full h-full flex items-center justify-center pt-12 pb-[195px] sm:pb-[172px] md:pb-[180px]">

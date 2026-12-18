@@ -1,4 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+
+// One owner at a time prevents independent dialogs from competing for focus.
+let activeDialog: symbol | null = null;
+
+export function isDialogActive(): boolean {
+  return activeDialog !== null;
+}
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -30,8 +37,15 @@ export function useDialogA11y({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen) return;
+
+    if (activeDialog !== null) {
+      onCloseRef.current();
+      return;
+    }
+    const owner = Symbol('dialog');
+    activeDialog = owner;
 
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement
@@ -101,11 +115,12 @@ export function useDialogA11y({
       window.cancelAnimationFrame(focusTimer);
       document.removeEventListener('keydown', handleKeyDown, true);
       document.body.style.overflow = prevOverflow;
+      if (activeDialog === owner) activeDialog = null;
 
       const trigger = previousFocusRef.current;
       if (trigger && trigger.isConnected) {
         window.requestAnimationFrame(() => {
-          trigger.focus();
+          if (!isDialogActive() && trigger.isConnected) trigger.focus();
         });
       }
     };
