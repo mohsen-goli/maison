@@ -4,6 +4,8 @@ import { getProductVariant } from '../data/products';
 import type { CartItem } from '../types/cart';
 import type { GarmentSize, Product } from '../types/product';
 
+const MAX_CART_QUANTITY = 10;
+
 const memoryFallback = new Map<string, string>();
 
 const safeStorage: StateStorage = {
@@ -64,6 +66,9 @@ export const useCartStore = create<CartState>()(
       closeDrawer: () => set({ isDrawerOpen: false }),
       toggleDrawer: () => set((s) => ({ isDrawerOpen: !s.isDrawerOpen })),
       addItem: (product, size, colorName, colorHex, quantity = 1) => {
+        const safeQuantity = Number.isFinite(quantity)
+          ? Math.min(MAX_CART_QUANTITY, Math.max(1, Math.floor(quantity)))
+          : 1;
         const variant = getProductVariant(product, colorName);
         const key = `${product.id}__${size}__${variant.id}`;
         const existing = get().items.find((item) => item.id === key);
@@ -71,7 +76,7 @@ export const useCartStore = create<CartState>()(
           set({
             items: get().items.map((item) =>
               item.id === key
-                ? { ...item, quantity: item.quantity + quantity }
+                ? { ...item, quantity: Math.min(MAX_CART_QUANTITY, item.quantity + safeQuantity) }
                 : item
             ),
             isDrawerOpen: true,
@@ -88,7 +93,7 @@ export const useCartStore = create<CartState>()(
             size,
             colorName: variant.name || colorName,
             colorHex: variant.hex || colorHex,
-            quantity,
+            quantity: safeQuantity,
             image: variant.productImage,
           };
           set({
@@ -102,13 +107,18 @@ export const useCartStore = create<CartState>()(
           items: get().items.filter((item) => item.id !== id),
         }),
       updateQuantity: (id, quantity) => {
-        if (quantity <= 0) {
+        if (!Number.isFinite(quantity) || quantity <= 0) {
+          set({ items: get().items.filter((item) => item.id !== id) });
+          return;
+        }
+        const safeQuantity = Math.min(MAX_CART_QUANTITY, Math.floor(quantity));
+        if (safeQuantity <= 0) {
           set({ items: get().items.filter((item) => item.id !== id) });
           return;
         }
         set({
           items: get().items.map((item) =>
-            item.id === id ? { ...item, quantity } : item
+            item.id === id ? { ...item, quantity: safeQuantity } : item
           ),
         });
       },
