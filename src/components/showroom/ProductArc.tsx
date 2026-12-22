@@ -327,22 +327,30 @@ export const ProductArc: React.FC<ProductArcProps> = ({
     [onActiveCardChange, startLoop, totalCards]
   );
 
-  // Keyboard arrow navigation
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        stepBy(-1);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        stepBy(1);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stepBy]);
+  // Keep carousel keyboard navigation scoped to the carousel itself.
+  // This prevents arrow keys from hijacking page scrolling or controls elsewhere.
+  const handleStageKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+
+    const target = e.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        target.closest(
+          'input, textarea, select, [contenteditable="true"], [role="radio"], [role="radiogroup"], [role="tab"], [role="tablist"], [role="listbox"]'
+        ))
+    ) {
+      return;
+    }
+
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepBy(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepBy(1);
+    }
+  };
 
   const finishDrag = useCallback(() => {
     if (!isDraggingRef.current) return;
@@ -434,6 +442,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
       style={{ perspective: '1300px' }}
       onPointerDown={handlePointerDown}
       onWheel={handleWheel}
+      onKeyDown={handleStageKeyDown}
     >
       {/* 3D Carousel Stage */}
       <div
