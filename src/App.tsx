@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AppErrorBoundary } from './components/errors/AppErrorBoundary';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { CartPage } from './pages/CartPage';
@@ -44,8 +45,10 @@ export function AppRoutes() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <AppErrorBoundary>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AppErrorBoundary>
   );
 }
