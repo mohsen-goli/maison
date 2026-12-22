@@ -554,7 +554,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
               e.stopPropagation();
               stepBy(-1);
             }}
-            className="hidden md:flex items-center justify-center absolute left-[max(72px,calc(50%-min(43vw,520px)))] bottom-[165px] lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 z-30 w-10 h-10 rounded-full maison-glass text-white hover:bg-white/30 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+            className="hidden md:flex items-center justify-center absolute left-[max(72px,calc(50%-min(43vw,520px)))] bottom-[165px] lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 z-30 w-12 h-12 rounded-full maison-glass text-white hover:bg-white/30 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -566,7 +566,7 @@ export const ProductArc: React.FC<ProductArcProps> = ({
               e.stopPropagation();
               stepBy(1);
             }}
-            className="hidden md:flex items-center justify-center absolute right-[max(20px,calc(50%-min(43vw,520px)))] bottom-[165px] lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 z-30 w-10 h-10 rounded-full maison-glass text-white hover:bg-white/30 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+            className="hidden md:flex items-center justify-center absolute right-[max(20px,calc(50%-min(43vw,520px)))] bottom-[165px] lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 z-30 w-12 h-12 rounded-full maison-glass text-white hover:bg-white/30 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
