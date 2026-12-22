@@ -181,7 +181,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
           </Link>
           <div className="flex items-baseline gap-2 shrink-0 tabular-nums">
             {product.originalPrice && (
-              <span className="text-xs text-[#211B18]/45 line-through">
+              <span className="text-xs text-[#211B18]/70 line-through">
                 {formatPrice(product.originalPrice)}
               </span>
             )}
@@ -230,7 +230,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
                     setSelectedColor(variants[nextIdx]);
                     swatchRefs.current[nextIdx]?.focus();
                   }}
-                  className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#211B18]"
+                  className="w-12 h-12 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#211B18]"
                 >
                   <span
                     className={`w-3.5 h-3.5 rounded-full transition-transform ${
@@ -244,7 +244,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
               );
             })}
           </div>
-          <span className="text-[11px] text-[#211B18]/60 truncate">
+          <span className="text-[11px] text-[#211B18]/75 truncate">
             {selectedColor.name}
           </span>
         </div>
