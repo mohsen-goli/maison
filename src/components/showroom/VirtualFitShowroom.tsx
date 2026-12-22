@@ -22,9 +22,9 @@ import { ProductArc } from './ProductArc';
 import { ShowroomControls } from './ShowroomControls';
 import { ToolPanelsDrawer } from './ToolPanelsDrawer';
 
-const ShowroomWebGLStage = lazy(() => import('./ShowroomWebGLStage'));
+const AmbientCanvasStage = lazy(() => import('./AmbientCanvasStage'));
 
-class WebGLErrorBoundary extends React.Component<
+class CanvasStageErrorBoundary extends React.Component<
   { fallback: React.ReactNode; children: React.ReactNode },
   { hasError: boolean }
 > {
@@ -443,16 +443,16 @@ export const VirtualFitShowroom: React.FC<VirtualFitShowroomProps> = ({
         }}
       />
 
-      {/* Layer 2B: Dynamically Imported 3D Ambient Spatial Stage (Client-only mount for clean SSR hydration) */}
+      {/* Layer 2B: Dynamically imported Canvas 2D ambient stage (client-only for clean SSR hydration) */}
       {isClientMounted && (
-        <WebGLErrorBoundary fallback={null}>
+        <CanvasStageErrorBoundary fallback={null}>
           <Suspense fallback={null}>
-            <ShowroomWebGLStage
+            <AmbientCanvasStage
               activeIndex={activeCardIndex}
               reducedMotion={reducedMotion}
             />
           </Suspense>
-        </WebGLErrorBoundary>
+        </CanvasStageErrorBoundary>
       )}
 
       {/* Layer 3: Oversized Architectural MAISON Backdrop Typography */}
