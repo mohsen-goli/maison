@@ -27,9 +27,10 @@ export const NAV_ITEMS: NavItem[] = [
       p === '/collections' && s.includes('featured') && !s.includes('category='),
   },
   {
-    label: 'Clothing',
+    label: 'Shirts',
     to: '/collections?category=Shirts',
-    match: (p, s) => p === '/collections' && s.includes('category='),
+    match: (p, s) =>
+      p === '/collections' && new URLSearchParams(s).get('category') === 'Shirts',
   },
   {
     label: 'Collections',
