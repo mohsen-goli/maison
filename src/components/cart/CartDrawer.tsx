@@ -132,6 +132,7 @@ export const CartDrawer: React.FC = () => {
                     >
                       <Link
                         to={`/product/${item.slug}`}
+                        aria-label={item.name}
                         onClick={closeDrawer}
                         className="w-20 h-24 rounded-xl bg-[#F5F1EA] border border-[#211B18]/8 overflow-hidden shrink-0 focus-visible:outline-2 focus-visible:outline-[#211B18]"
                       >
@@ -153,6 +154,7 @@ export const CartDrawer: React.FC = () => {
                           <div className="flex items-start justify-between gap-2">
                             <Link
                               to={`/product/${item.slug}`}
+                              aria-label={item.name}
                               onClick={closeDrawer}
                               className="font-medium text-sm text-[#171310] hover:underline truncate focus-visible:outline-2 focus-visible:outline-[#211B18]"
                             >

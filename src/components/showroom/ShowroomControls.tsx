@@ -266,7 +266,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <Link
                   to={`/product/${activeProduct.slug}`}
-                  aria-label={`View details for ${activeProduct.name}`}
+                  aria-label={activeProduct.name}
                   className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-white/18 border border-white/35 flex items-center justify-center shrink-0 overflow-hidden hover:bg-white/25 transition-colors focus-visible:outline-2 focus-visible:outline-white"
                 >
                   <AnimatePresence mode="wait">
@@ -308,6 +308,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
                       >
                         <Link
                           to={`/product/${activeProduct.slug}`}
+                          aria-label={activeProduct.name}
                           className="text-sm md:text-base font-semibold leading-snug tracking-tight text-white hover:underline block truncate"
                           style={{ textShadow: '0 1px 6px rgba(23,19,16,0.45)' }}
                         >
