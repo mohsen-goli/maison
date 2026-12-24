@@ -87,7 +87,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
       <div className="relative aspect-[3/4] rounded-2xl bg-[#FAF9F6] border border-[#211B18]/8 overflow-hidden transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-[0_18px_40px_rgba(33,27,24,0.10)]">
         <Link
           to={`/product/${product.slug}`}
-          aria-label={`View ${product.name}`}
+          aria-label={product.name}
           className="block w-full h-full relative overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#211B18] rounded-2xl"
         >
           <div className="w-full h-full transition-transform duration-700 ease-out group-hover:scale-[1.035]">
@@ -175,6 +175,7 @@ export const ProductCard: React.FC<ProductCardProps> = memo(({
         <div className="flex items-baseline justify-between gap-3">
           <Link
             to={`/product/${product.slug}`}
+            aria-label={product.name}
             className="text-base font-semibold text-[#171310] hover:underline truncate"
           >
             {product.name}
