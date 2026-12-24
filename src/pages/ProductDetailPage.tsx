@@ -523,7 +523,7 @@ const ProductDetailBody: React.FC<{ product: Product }> = ({ product }) => {
                 </p>
                 <p className="text-[11px] text-[#211B18]/65 truncate">
                   {isShowroomItem
-                    ? 'Launch the 3D showroom with this garment pre-selected'
+                    ? 'Open the spatial showroom with this garment pre-selected'
                     : 'Preview core atelier essentials on our studio model'}
                 </p>
               </div>

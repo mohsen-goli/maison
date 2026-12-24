@@ -27,9 +27,10 @@ export const NAV_ITEMS: NavItem[] = [
       p === '/collections' && s.includes('featured') && !s.includes('category='),
   },
   {
-    label: 'Clothing',
+    label: 'Shirts',
     to: '/collections?category=Shirts',
-    match: (p, s) => p === '/collections' && s.includes('category='),
+    match: (p, s) =>
+      p === '/collections' && new URLSearchParams(s).get('category') === 'Shirts',
   },
   {
     label: 'Collections',
@@ -163,7 +164,7 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-showroom-menu"
                 aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                className="md:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-medium tracking-wide transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+                className="md:hidden inline-flex items-center gap-1.5 min-h-12 px-2.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-medium tracking-wide transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
               >
                 <span className="truncate max-w-[82px]">{activeNavItem.label}</span>
                 {mobileMenuOpen ? (
@@ -180,7 +181,7 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
                 onClick={() => { if (!isDialogActive()) setSearchOpen(true); }}
                 aria-label="Search collection"
                 className={cn(
-                  'shrink-0 h-9 sm:h-10 w-9 sm:w-10 rounded-full inline-flex items-center justify-center text-white transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-white',
+                  'shrink-0 h-12 w-12 rounded-full inline-flex items-center justify-center text-white transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-white',
                   scrolledPastShowroom ? 'maison-glass-dark hover:bg-[#171310]' : 'maison-glass hover:bg-white/25'
                 )}
               >
@@ -193,7 +194,7 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
                 onClick={openDrawer}
                 aria-label={`Open shopping bag (${count} items)`}
                 className={cn(
-                  'relative shrink-0 h-9 sm:h-10 px-3 sm:px-3.5 rounded-full inline-flex items-center gap-1.5 text-white text-xs font-medium tracking-wide transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-white',
+                  'relative shrink-0 h-9 sm:h-10 min-h-12 px-3 sm:px-3.5 rounded-full inline-flex items-center gap-1.5 text-white text-xs font-medium tracking-wide transition-colors duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-white',
                   scrolledPastShowroom ? 'maison-glass-dark hover:bg-[#171310]' : 'maison-glass hover:bg-white/25'
                 )}
               >
@@ -296,7 +297,7 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
               type="button"
               onClick={() => { if (!isDialogActive()) setSearchOpen(true); }}
               aria-label="Search collection"
-              className="w-9 h-9 lg:w-auto lg:px-3.5 rounded-full border border-[#211B18]/18 bg-[#FAF9F6] text-[#171310] hover:border-[#211B18]/40 transition-colors inline-flex items-center justify-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
+              className="w-12 h-12 lg:w-auto lg:min-h-12 lg:px-3.5 rounded-full border border-[#211B18]/18 bg-[#FAF9F6] text-[#171310] hover:border-[#211B18]/40 transition-colors inline-flex items-center justify-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
             >
               <Search className="w-3.5 h-3.5" />
               <span className="hidden lg:inline">Search</span>
@@ -306,7 +307,7 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
               type="button"
               onClick={openDrawer}
               aria-label={`Open shopping bag (${count} items)`}
-              className="inline-flex items-center gap-2 h-9 px-3.5 sm:px-4 rounded-full bg-[#211B18] text-[#FAF9F6] text-xs font-medium tracking-wider hover:bg-[#171310] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
+              className="inline-flex items-center gap-2 min-h-12 px-3.5 sm:px-4 rounded-full bg-[#211B18] text-[#FAF9F6] text-xs font-medium tracking-wider hover:bg-[#171310] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span className="tabular-nums">Bag ({count})</span>
@@ -318,7 +319,7 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-editorial-menu"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="md:hidden w-9 h-9 rounded-full border border-[#211B18]/20 bg-[#FAF9F6] flex items-center justify-center text-[#171310] hover:bg-[#211B18]/5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
+              className="md:hidden w-12 h-12 rounded-full border border-[#211B18]/20 bg-[#FAF9F6] flex items-center justify-center text-[#171310] hover:bg-[#211B18]/5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#211B18]"
             >
               {mobileMenuOpen ? (
                 <X className="w-4 h-4" />
@@ -350,7 +351,7 @@ export const Header: React.FC<HeaderProps> = ({ mode = 'editorial' }) => {
                       to={item.to}
                       onClick={() => setMobileMenuOpen(false)}
                       className={cn(
-                        'px-3 py-2.5 rounded-xl text-xs font-medium tracking-wide flex items-center justify-between transition-colors focus-visible:outline-2 focus-visible:outline-[#211B18]',
+                        'px-3 py-3 min-h-12 rounded-xl text-xs font-medium tracking-wide flex items-center justify-between transition-colors focus-visible:outline-2 focus-visible:outline-[#211B18]',
                         active
                           ? 'bg-[#211B18] text-[#FAF9F6] font-semibold'
                           : 'text-[#211B18]/85 hover:bg-[#211B18]/6 hover:text-[#171310]'

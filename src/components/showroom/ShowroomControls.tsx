@@ -145,7 +145,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
           onClick={onExploreClick}
           title="Explore Editorial"
           aria-label="Explore collection below"
-          className="w-9 h-9 md:w-10 md:h-10 rounded-full maison-glass text-white/90 hover:bg-white hover:text-[#171310] flex items-center justify-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+          className="w-12 h-12 rounded-full maison-glass text-white/90 hover:bg-white hover:text-[#171310] flex items-center justify-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
         >
           <Compass className="w-4 h-4" />
         </button>
@@ -155,7 +155,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
           onClick={openDrawer}
           title="Shopping Bag"
           aria-label={`Open shopping bag (${cartCount} items)`}
-          className="relative w-9 h-9 md:w-10 md:h-10 rounded-full maison-glass text-white/90 hover:bg-white hover:text-[#171310] flex items-center justify-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+          className="relative w-12 h-12 rounded-full maison-glass text-white/90 hover:bg-white hover:text-[#171310] flex items-center justify-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
         >
           <ShoppingBag className="w-4 h-4" />
           {cartCount > 0 && (
@@ -175,7 +175,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
           title="Favorites"
           aria-label="Open saved favorites"
           aria-pressed={activeToolPanel === 'favorites'}
-          className={`relative w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+          className={`relative w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
             activeToolPanel === 'favorites'
               ? 'bg-white/90 text-[#171310] shadow-md'
               : 'maison-glass text-white/90 hover:bg-white hover:text-[#171310]'
@@ -199,7 +199,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
           title="Atelier Profile"
           aria-label="Open atelier client profile"
           aria-pressed={activeToolPanel === 'profile'}
-          className={`w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+          className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
             activeToolPanel === 'profile'
               ? 'bg-white/90 text-[#171310] shadow-md'
               : 'maison-glass text-white/90 hover:bg-white hover:text-[#171310]'
@@ -234,7 +234,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onCategoryChange(category)}
-                className={`px-[5px] sm:px-3.5 py-1.5 rounded-full text-[10px] sm:text-xs font-medium tracking-normal sm:tracking-wide inline-flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-[5px] sm:px-3.5 py-1.5 min-h-12 rounded-full text-[10px] sm:text-xs font-medium tracking-normal sm:tracking-wide inline-flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-white text-[#171310] shadow-sm font-semibold'
                     : 'text-white/90 hover:text-white hover:bg-white/12'
@@ -248,7 +248,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
                 <span>{category}</span>
                 <span
                   className={`hidden xl:inline text-[10px] truncate max-w-[74px] ${
-                    active ? 'text-[#211B18]/65' : 'text-white/70'
+                    active ? 'text-[#211B18]/65' : 'text-white/90'
                   }`}
                 >
                   · {slot.detail}
@@ -333,7 +333,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
                       </AnimatePresence>
                     </div>
 
-                    <span className="text-white/40 text-xs" aria-hidden="true">
+                    <span className="text-white/80 text-xs" aria-hidden="true">
                       ·
                     </span>
 
@@ -379,7 +379,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
             <div className="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3">
               <div className="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-3">
                 <div className="flex items-center sm:flex-col sm:items-start gap-2 sm:gap-1">
-                  <span className="text-[10px] uppercase tracking-[0.14em] text-white/75 leading-none">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-white/90 leading-none">
                     Size
                   </span>
                   <SizeSelector
@@ -391,7 +391,7 @@ export const ShowroomControls: React.FC<ShowroomControlsProps> = ({
                 </div>
 
                 <div className="flex items-center sm:flex-col sm:items-start gap-2 sm:gap-1.5 pl-1">
-                  <span className="text-[10px] uppercase tracking-[0.14em] text-white/75 leading-none hidden sm:inline">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-white/90 leading-none hidden sm:inline">
                     Color
                   </span>
                   <ColorSelector

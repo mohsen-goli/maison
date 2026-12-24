@@ -1,9 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 
-interface ShowroomWebGLStageProps {
+interface AmbientCanvasStageProps {
   activeIndex: number;
   reducedMotion: boolean;
-  onWebGLStatus?: (available: boolean) => void;
 }
 
 interface Particle3D {
@@ -23,16 +22,15 @@ const SLEEP_AFTER_MS = 6000;
 const IDLE_FRAME_INTERVAL_MS = 66; // ~15 fps gentle ambient drift before sleep
 
 /**
- * Lightweight 3D-projected Canvas architectural backdrop stage.
- * Replaces the 544 KB Three.js + RoomEnvironment PMREM bundle with a <5 KB
+ * Lightweight perspective-projected Canvas 2D architectural backdrop stage.
+ * Keeps the ambient showroom effect in a <5 KB
  * perspective-projected metallic orbital ring & ambient dust engine that pauses
  * when off-screen, tab-hidden, or pointer-idle, resumes smoothly on interaction,
  * and emits a single crisp frame under prefers-reduced-motion.
  */
-export const ShowroomWebGLStage: React.FC<ShowroomWebGLStageProps> = ({
+export const AmbientCanvasStage: React.FC<AmbientCanvasStageProps> = ({
   activeIndex,
   reducedMotion,
-  onWebGLStatus,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
@@ -67,7 +65,6 @@ export const ShowroomWebGLStage: React.FC<ShowroomWebGLStageProps> = ({
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) {
-      onWebGLStatus?.(false);
       return;
     }
 
@@ -75,7 +72,6 @@ export const ShowroomWebGLStage: React.FC<ShowroomWebGLStageProps> = ({
     canvas.style.height = '100%';
     canvas.style.display = 'block';
     container.appendChild(canvas);
-    onWebGLStatus?.(true);
 
     const particles: Particle3D[] = Array.from({ length: PARTICLE_COUNT }, (_, i) => {
       const s1 = Math.sin(i * 12.9898) * 43758.5453;
@@ -389,7 +385,7 @@ export const ShowroomWebGLStage: React.FC<ShowroomWebGLStageProps> = ({
         container.removeChild(canvas);
       }
     };
-  }, [reducedMotion, onWebGLStatus]);
+  }, [reducedMotion]);
 
   return (
     <div
@@ -400,4 +396,4 @@ export const ShowroomWebGLStage: React.FC<ShowroomWebGLStageProps> = ({
   );
 };
 
-export default ShowroomWebGLStage;
+export default AmbientCanvasStage;

@@ -203,7 +203,8 @@ export const useOutfitStore = create<OutfitState>()((set, get) => ({
         const state = get();
 
         if (category === 'Tops') {
-          const product = getProductById(productIdOverride ?? state.top.productId);
+          const targetId = productIdOverride ?? state.top.productId;
+          const product = getProductById(targetId);
           const variant = product ? getProductVariant(product, colorName) : null;
           set({
             top: {
@@ -215,12 +216,13 @@ export const useOutfitStore = create<OutfitState>()((set, get) => ({
             outerwear: null,
             selectedColorByProduct: {
               ...state.selectedColorByProduct,
-              [state.top.productId]: colorName,
+              [targetId]: colorName,
             },
             lastChangedCategory: 'Tops',
           });
         } else if (category === 'Bottoms') {
-          const product = getProductById(productIdOverride ?? state.bottom.productId);
+          const targetId = productIdOverride ?? state.bottom.productId;
+          const product = getProductById(targetId);
           const variant = product ? getProductVariant(product, colorName) : null;
           set({
             bottom: {
@@ -231,13 +233,14 @@ export const useOutfitStore = create<OutfitState>()((set, get) => ({
             },
             selectedColorByProduct: {
               ...state.selectedColorByProduct,
-              [state.bottom.productId]: colorName,
+              [targetId]: colorName,
             },
             lastChangedCategory: 'Bottoms',
           });
         } else if (category === 'Outerwear') {
           const baseOuter = state.outerwear ?? state.lastOuterwear;
-          const product = getProductById(productIdOverride ?? baseOuter.productId);
+          const targetId = productIdOverride ?? baseOuter.productId;
+          const product = getProductById(targetId);
           const variant = product ? getProductVariant(product, colorName) : null;
           const updated: OutfitSlotSelection = {
             ...baseOuter,
@@ -250,13 +253,14 @@ export const useOutfitStore = create<OutfitState>()((set, get) => ({
             lastOuterwear: updated,
             selectedColorByProduct: {
               ...state.selectedColorByProduct,
-              [baseOuter.productId]: colorName,
+              [targetId]: colorName,
             },
             lastChangedCategory: 'Outerwear',
           });
         } else if (category === 'Footwear') {
           // Ordinary footwear variant selection only: never alters model look
-          const product = getProductById(productIdOverride ?? state.footwear.productId);
+          const targetId = productIdOverride ?? state.footwear.productId;
+          const product = getProductById(targetId);
           const variant = product ? getProductVariant(product, colorName) : null;
           set({
             footwear: {
@@ -267,7 +271,7 @@ export const useOutfitStore = create<OutfitState>()((set, get) => ({
             },
             selectedColorByProduct: {
               ...state.selectedColorByProduct,
-              [state.footwear.productId]: colorName,
+              [targetId]: colorName,
             },
           });
         } else {
